@@ -134,6 +134,8 @@ Write your notes the way you already do. You don't need to mark or format anythi
 3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards, while a bar and a small live view show how far it is and each card it's making.
 4. Untick or fix any, then save. Repeats are left out for you.
 
+Cards are kept short, with one fact each. Detailed notes give you more cards, not longer ones.
+
 | Your notes | How to add them |
 | --- | --- |
 | **Obsidian** | Paste the text, or pick one or more note files (.md) |
@@ -143,7 +145,7 @@ Write your notes the way you already do. You don't need to mark or format anythi
 
 **Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot.
 
-**To change a card**, open its module and tap it. You can also move it to another module or delete it. A module holds up to 500 cards.
+**To change a card**, open its module and tap it. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 

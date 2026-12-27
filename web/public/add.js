@@ -1,5 +1,5 @@
 // Adding cards: from notes or a file through Gemini, or typed by hand. Nothing is saved until you press Save.
-const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', detail: '', list: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
+const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', detail: '', list: null, split: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
 // Pasted notes stay in this tab until they become cards, so a reload doesn't lose them.
 const draft = { get: () => { try { return sessionStorage.getItem('notes') || ''; } catch { return ''; } }, set: (t) => { try { t ? sessionStorage.setItem('notes', t) : sessionStorage.removeItem('notes'); } catch { /* not kept */ } } };
 A.text = draft.get();
@@ -7,18 +7,20 @@ const adds = (p) => { Object.assign(A, p); if ('text' in p) draft.set(p.text); d
 const WHYNOT = { setup: "Making cards from notes isn't switched on yet. You can still type cards yourself.", fresh: 'Google is still switching Gemini on for Comet. Your notes stay here, try again in about 10 minutes.', blocked: "Google didn't accept the request from Comet. Your notes stay here.", busy: 'Gemini is having trouble right now. Your notes stay here, try again in a few minutes.', offline: "You're offline. Your notes stay here, try again when you're back online.", limit: "Today's free turns with Gemini look used up, or it's very busy. Your notes stay here. Try again in a few minutes, or tomorrow.", big: 'That PDF is over 14 MB. Split it, or save it smaller, then try again.', empty: "There's no text to read in that. If the slides are pictures, save them as a PDF first.", file: "That file couldn't be opened. Use a PDF, a .pptx, or a text file.", odd: "Gemini's answer didn't come through properly. Please try again." };
 // One PDF or PowerPoint at a time, or as many notes as you like.
 function pickFiles(l) { const notes = l.every((f) => /\.(md|txt)$/i.test(f.name)); adds(notes || (l.length === 1 && /\.(pdf|pptx)$/i.test(l[0].name)) ? { files: l, msg: '' } : { files: [], msg: l.length > 1 ? 'Pick one PDF or PowerPoint at a time, or several notes.' : WHYNOT.file }); }
-async function make() {
-  if (A.wait) return; document.getElementById('main')?.scrollTo(0, 0); const from = A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ wait: 'Reading…', bar: 0.02, msg: '', detail: '' });
+// A saved card that is too big goes through the same steps, and the smaller ones take its place when you save them.
+function splitCard(c) { if (A.wait || A.list) return toast(A.wait ? 'Gemini is still making other cards.' : 'First save the cards waiting under +.'); shut(); adds({ mod: c.mod, sub: deck(c.mod).sub }); go('add/' + c.mod); make(c); }
+async function make(card) {
+  if (A.wait) return; document.getElementById('main')?.scrollTo(0, 0); card = card?.id ? card : null; const from = card ? { card } : A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ split: card && { id: card.id, mod: card.mod }, wait: 'Reading…', bar: 0.02, msg: '', detail: '' });
   // The bar and the list follow the cards as they arrive. While Gemini is still reading, the bar creeps through the first quarter of each part. It never goes back.
   let part = -1, parts = 1, slow = 0, shown = 0; const move = (x) => adds({ bar: Math.max(A.bar, Math.min(0.97, (Math.max(0, part) + x) / parts)) }), say = (...l) => adds({ log: [...A.log, ...l] }), creep = setInterval(() => { slow += (0.25 - slow) * 0.05; move(slow); }, 500);
-  adds({ log: [`Opening ${A.way === 'file' ? A.files.map((f) => f.name).join(', ') : 'your notes'}`] });
+  adds({ log: [`Opening ${card ? 'the card' : A.way === 'file' ? A.files.map((f) => f.name).join(', ') : 'your notes'}`] });
   try {
     const { list, short } = await makeCards(from, (i, n, got, of) => {
       if (!got) { shown = 0; return say("That didn't work, trying another Gemini model"); }
       if (i !== part) { part = i; parts = n; slow = shown = 0; say(n > 1 ? `Gemini is reading part ${i + 1} of ${n}` : 'Gemini is reading'); }
       if (got.length > shown) { say(...got.slice(shown).map((t) => ({ t }))); shown = got.length; const all = A.log.filter((x) => x.t).length; adds({ wait: `${many(all, 'card')} so far` }); }
       move(got.length ? 0.25 + 0.75 * Math.min(1, got.length / of) : slow);
-    }), out = C.clean(list, A.mod && deck(A.mod) ? Object.values(deck(A.mod).cards) : []);
+    }), out = C.clean(list, A.mod && deck(A.mod) ? Object.entries(deck(A.mod).cards).filter(([id]) => id !== card?.id).map((x) => x[1]) : []);
     if (!out.cards.length) return adds({ wait: '', msg: out.same ? 'Every card it found is already in this module.' : "It didn't find anything to make cards from." });
     play('make'); adds({ wait: '', list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); if (S.path.startsWith('add')) document.getElementById('main')?.scrollTo(0, 0); else toast('Your new cards are ready to check. Press + to see them.');
   } catch (e) { play('almost'); adds({ wait: '', msg: WHYNOT[e?.why] || WHYNOT.odd, detail: e?.why && !['offline', 'setup', 'big', 'empty', 'file'].includes(e.why) ? e.text || '' : e?.why ? '' : reason(e) }); } finally { clearInterval(creep); }
@@ -30,7 +32,8 @@ function saveCards(list) {
   if (!A.mod || !deck(A.mod)) { adds({ msg: 'Pick a module first.' }); return false; } if (list.length > room(A.mod)) { adds({ msg: `A module holds ${FULL} cards. This one has room for ${Math.max(0, room(A.mod))} more, so make another module for the rest.` }); return false; }
   Store.put('cometDecks', A.mod, { cards: Object.fromEntries(list.map((c) => [cardId(), c])) }); play('save'); return true;
 }
-function saveMade() { const l = A.list.filter((c) => c.on && c.t.trim() && c.m.trim()).map(({ t, m, cz, q }) => ({ t: t.trim(), m: m.trim(), ...(cz ? { cz } : {}), ...(q ? { q: 1 } : {}) })); if (!l.length || !saveCards(l)) return; const mod = A.mod; adds({ list: null, text: '', files: [], msg: '', same: 0 }); swapTo('m/' + mod); toast(`${many(l.length, 'card')} saved`); }
+function saveMade() { const l = A.list.filter((c) => c.on && c.t.trim() && c.m.trim()).map(({ t, m, cz, q }) => ({ t: t.trim(), m: m.trim(), ...(cz ? { cz } : {}), ...(q ? { q: 1 } : {}) })); if (!l.length || !saveCards(l)) return; const mod = A.mod, old = A.split, was = old && Store.lists.cometDecks.get(old.mod)?.cards?.[old.id]; if (was) Store.put('cometDecks', old.mod, { cards: { [old.id]: null } });
+  adds({ list: null, split: null, ...(old ? {} : { text: '', files: [] }), msg: '', same: 0 }); swapTo('m/' + mod); toast(was ? `Broken into ${many(l.length, 'card')}` : `${many(l.length, 'card')} saved`, was && (() => Store.put('cometDecks', old.mod, { cards: { [old.id]: was } }))); }
 function saveTyped() {
   const t = A.t.trim(), m = A.m.trim(); if (!t || !m) return adds({ msg: 'Fill in both sides.' }); const id = A.pic && uid();
   if (saveCards([{ t, m, ...(id ? { pic: id, ...(A.ps ? { ps: 1 } : {}) } : {}) }])) { if (id) Store.savePic(id, A.pic); adds({ t: '', m: '', pic: '', ps: '', msg: '' }); toast('Card saved'); document.getElementById('card-t')?.focus(); }
@@ -76,7 +79,7 @@ function Check() {
   const n = A.list.filter((c) => c.on).length, edit = (k, p) => adds({ list: A.list.map((c) => c.k === k ? { ...c, ...p } : c) });
   return html`<div class="page"><div class="top"><h1>Check the cards</h1></div><p>${A.short ? 'Gemini stopped partway, so these cover the first part. ' : ''}${A.same ? `${many(A.same, 'repeat')} left out. ` : ''}Untick what you don't want, and fix the words if needed.</p><${Where}/>
     <div class="made">${A.list.map((c) => html`<div class=${'makecard' + (c.on ? '' : ' out')} key=${c.k}><label class="tickbox"><input type="checkbox" aria-label=${'Keep ' + c.t} checked=${c.on} onChange=${() => edit(c.k, { on: !c.on })}/></label><div class="grow"><textarea rows=${Math.ceil(c.t.length / 34) || 1} class="b" aria-label="Term or answer" value=${c.t} onInput=${(e) => edit(c.k, { t: e.target.value })}></textarea><textarea rows=${Math.ceil(c.m.length / 32) || 1} aria-label="Meaning or question" value=${c.m} onInput=${(e) => edit(c.k, { m: e.target.value })}></textarea></div></div>`)}</div>${A.msg && html`<p role="alert">${A.msg}</p>`}
-    <div class="foot"><button class="main" data-snd="none" disabled=${!n || !A.mod} onClick=${saveMade}>Save ${many(n, 'card')}</button><button class="line" data-snd="back" onClick=${() => adds({ list: null, msg: '' })}>Back to my ${A.way === 'file' ? 'file' : 'notes'}</button></div></div>`;
+    <div class="foot"><button class="main" data-snd="none" disabled=${!n || !A.mod} onClick=${saveMade}>Save ${many(n, 'card')}</button><button class="line" data-snd="back" onClick=${() => { const old = A.split; adds({ list: null, split: null, msg: '' }); if (old) swapTo('m/' + old.mod); }}>${A.split ? 'Keep the old card' : `Back to my ${A.way === 'file' ? 'file' : 'notes'}`}</button></div></div>`;
 }
 
 // Changing one card
@@ -92,5 +95,5 @@ function CardDialog() {
   const drop = () => { const was = raw(); if (!was) return; shut(); Store.put('cometDecks', e.mod, { cards: { [e.id]: null } }); toast('Card deleted', () => Store.put('cometDecks', e.mod, { cards: { [e.id]: was } }), () => was.pic && Store.dropPic(was.pic)); };
   return html`<${Dialog} label="Card" onSubmit=${save}><label for="ed-t"><b>Term or answer</b></label><textarea id="ed-t" rows="2" value=${e.t} onInput=${(ev) => onD({ t: ev.target.value })}></textarea><label for="ed-m"><b>Meaning or question</b></label><textarea id="ed-m" rows="4" value=${e.m} onInput=${(ev) => onD({ m: ev.target.value })}></textarea><label for="ed-cz"><b>Sentence for fill in the blank</b></label><textarea id="ed-cz" rows="2" placeholder="Optional. Include the term in it" value=${e.cz} onInput=${(ev) => onD({ cz: ev.target.value })}></textarea>
     <${PicPick} img=${e.img} ps=${e.ps} on=${(p) => onD('img' in p ? { img: p.img, touched: true } : p)}/><label class="stack"><b>Module</b><select id="ed-mod" value=${e.to} onChange=${(ev) => onD({ to: ev.target.value })}>${subsNow().map((s) => decksOf(s.id).length > 0 && html`<optgroup label=${subName(s.id)}>${decksOf(s.id).map((d) => html`<option value=${d.id}>${d.n}</option>`)}</optgroup>`)}</select></label>
-    ${e.bad && html`<p role="alert">${e.bad}</p>`}<button class="main" data-snd="none">Save</button><button type="button" class="line" data-snd="drop" onClick=${drop}><${Icon} n="trash"/>Delete card</button><//>`;
+    ${e.bad && html`<p role="alert">${e.bad}</p>`}<button class="main" data-snd="none">Save</button>${!e.old && html`<button type="button" class="line" data-snd="start" onClick=${() => { const c = cardOf(e.id); if (c) splitCard(c); }}><${Icon} n="cards"/>Break into smaller cards</button>`}<button type="button" class="line" data-snd="drop" onClick=${drop}><${Icon} n="trash"/>Delete card</button><//>`;
 }
