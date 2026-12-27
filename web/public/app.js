@@ -1,12 +1,12 @@
 // What you have saved, and every screen except the round itself (round.js) and adding cards (add.js).
-const S = { path: location.hash.slice(1), toast: null, dialog: null, login: { email: '', pass: '', make: false, wait: false, msg: '' }, only: '', all: false, span: 7, bar: 0, msg: '', find: '', menu: '', ask: '' };
+const S = { path: location.hash.slice(1), toast: null, dialog: null, login: { email: '', pass: '', make: false, wait: false, msg: '' }, only: '', all: false, span: 7, bar: 0, msg: '', find: '', menu: '', ask: '', topic: '' };
 const set = (p) => { Object.assign(S, p); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // Moving between pages uses the browser's own history, so the phone's back swipe works.
 const deep = () => history.state?.n || 0;
-function show(path) { if (path === S.path) return draw(); if (S.path === 'round') leaveRound(); Object.assign(S, { path, only: '', all: false, dialog: null, msg: '', bar: 0, find: '', menu: '', ask: '' }); document.getElementById('main')?.scrollTo(0, 0); draw(); }
+function show(path) { if (path === S.path) return draw(); if (S.path === 'round') leaveRound(); Object.assign(S, { path, only: '', all: false, dialog: null, msg: '', bar: 0, find: '', menu: '', ask: '', topic: '' }); document.getElementById('main')?.scrollTo(0, 0); draw(); }
 const go = (path) => { history.pushState({ n: deep() + 1 }, '', '#' + path); show(path); };
 const swapTo = (path) => { history.replaceState(history.state, '', '#' + path); show(path); };
 const back = () => { if (deep()) history.back(); else swapTo(''); };
@@ -72,10 +72,10 @@ const modWords = (t) => { const l = decks().filter((d) => t.mods.includes(d.id))
 
 // A scope is what a round or a chart covers: all, star, fade, s:<subject>, m:<module>, t:<test>.
 function within(scope, starred = false) {
-  const [k, id] = scope.split(/:(.*)/s), l = cards().filter((c) => k === 's' ? c.sub === id : k === 'm' ? c.mod === id : k === 't' ? test(id)?.mods.includes(c.mod) : k === 'star' ? c.star : k === 'x' ? id.split(',').includes(c.mod) : !subOf(c.sub)?.off);
+  const [k, id] = scope.split(/:(.*)/s), l = cards().filter((c) => k === 's' ? c.sub === id : k === 'm' ? c.mod === id : k === 'p' ? id === c.mod + '/' + c.p : k === 't' ? test(id)?.mods.includes(c.mod) : k === 'star' ? c.star : k === 'x' ? id.split(',').includes(c.mod) : !subOf(c.sub)?.off);
   return starred ? l.filter((c) => c.star) : l;
 }
-const scopeName = (scope) => { const [k, id] = scope.split(/:(.*)/s); return k === 's' ? subName(id) : k === 'm' ? titleOf(id) : k === 't' ? test(id)?.n || 'Exam' : k === 'star' ? 'Starred' : k === 'x' ? 'Fading cards' : 'All cards'; };
+const scopeName = (scope) => { const [k, id] = scope.split(/:(.*)/s); return k === 's' ? subName(id) : k === 'm' ? titleOf(id) : k === 'p' ? id.slice(id.indexOf('/') + 1) : k === 't' ? test(id)?.n || 'Exam' : k === 'star' ? 'Starred' : k === 'x' ? 'Fading cards' : 'All cards'; };
 
 let toastTimer;
 function toast(text, undo, after) { clearTimeout(toastTimer); S.toast?.after?.(); S.toast = { text, undo, after }; draw(); toastTimer = setTimeout(() => { after?.(); set({ toast: null }); }, undo ? 6000 : 3000); }
@@ -189,7 +189,7 @@ const Newer = () => ready() && !midway() && html`<div class="trouble" role="stat
 function Page() {
   const [k, a] = S.path.split(/\/(.*)/s), id = a && decodeURIComponent(a);
   if (k === 'go' && id) { queueMicrotask(() => { if (S.path !== 'go/' + a) return; swapTo('m/' + a); if (deck(id) && within('m:' + id).length) startRound('m:' + id, 'mixed'); }); return html`<div class="wait">Starting…</div>`; } // Orbit's Study opens a deck this way
-  return k === 'subjects' ? html`<${Subjects}/>` : k === 'exams' ? html`<${Exams}/>` : k === 'recent' ? html`<${Recent}/>` : k === 'arch' && id ? html`<${Archived} id=${id}/>` : k === 's' && id ? html`<${Subject} id=${id}/>` : k === 'm' && id ? html`<${Deck} id=${id}/>` : k === 'mm' && id ? html`<${Deck} id=${id} tab="mm"/>` : k === 't' && id ? html`<${Exam} id=${id}/>` : k === 'modes' ? html`<${Modes} scope=${id || 'all'}/>` : k === 'memory' ? html`<${Memory} scope=${id || 'all'}/>` : k === 'ahead' ? html`<${Ahead}/>` : k === 'add' ? html`<${Add} mod=${id}/>` : k === 'round' ? html`<${Round}/>` : k === 'settings' ? html`<${Settings}/>` : html`<${Home}/>`;
+  return k === 'subjects' ? html`<${Subjects}/>` : k === 'exams' ? html`<${Exams}/>` : k === 'recent' ? html`<${Recent}/>` : k === 'arch' && id ? html`<${Archived} id=${id}/>` : k === 's' && id ? html`<${Subject} id=${id}/>` : k === 'm' && id ? html`<${Deck} id=${id}/>` : ['mp', 'mc', 'mm'].includes(k) && id ? html`<${Deck} id=${id} tab=${k}/>` : k === 't' && id ? html`<${Exam} id=${id}/>` : k === 'modes' ? html`<${Modes} scope=${id || 'all'}/>` : k === 'memory' ? html`<${Memory} scope=${id || 'all'}/>` : k === 'ahead' ? html`<${Ahead}/>` : k === 'add' ? html`<${Add} mod=${id}/>` : k === 'round' ? html`<${Round}/>` : k === 'settings' ? html`<${Settings}/>` : html`<${Home}/>`;
 }
 const DIALOGS = { mod: () => ModDialog, test: () => TestDialog, card: () => CardDialog };
 function App() {
