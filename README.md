@@ -133,7 +133,7 @@ Write your notes the way you already do. You don't need to mark or format anythi
 
 1. Pick the subject and module.
 2. Choose <kbd>Notes</kbd>, <kbd>File</kbd> or <kbd>Type</kbd>.
-3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards, while a bar and a small live view show how far it is and each card it's making.
+3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards, while a bar and a small live view show how far it is and each card it's making. You can use the rest of Comet meanwhile: a small pop-up shows the progress, and tells you when the cards are ready.
 4. Untick or fix any, then save. Repeats are left out for you.
 
 Cards are kept short, with one fact each. Detailed notes give you more cards, not longer ones.

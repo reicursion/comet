@@ -1,5 +1,5 @@
 // Adding cards: from notes or a file through Gemini, or typed by hand. Nothing is saved until you press Save.
-const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', detail: '', list: null, split: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
+const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', detail: '', fail: false, hid: false, list: null, split: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
 // Pasted notes stay in this tab until they become cards, so a reload doesn't lose them.
 const draft = { get: () => { try { return sessionStorage.getItem('notes') || ''; } catch { return ''; } }, set: (t) => { try { t ? sessionStorage.setItem('notes', t) : sessionStorage.removeItem('notes'); } catch { /* not kept */ } } };
 A.text = draft.get();
@@ -9,8 +9,9 @@ const WHYNOT = { setup: "Making cards from notes isn't switched on yet. You can 
 function pickFiles(l) { const notes = l.every((f) => /\.(md|txt)$/i.test(f.name)); adds(notes || (l.length === 1 && /\.(pdf|pptx)$/i.test(l[0].name)) ? { files: l, msg: '' } : { files: [], msg: l.length > 1 ? 'Pick one PDF or PowerPoint at a time, or several notes.' : WHYNOT.file }); }
 // A saved card that is too big goes through the same steps, and the smaller ones take its place when you save them.
 function splitCard(c) { if (A.wait || A.list) return toast(A.wait ? 'Gemini is still making other cards.' : 'First save the cards waiting under +.'); shut(); adds({ mod: c.mod, sub: deck(c.mod).sub }); go('add/' + c.mod); make(c); }
+const adding = () => S.path.split('/')[0] === 'add';
 async function make(card) {
-  if (A.wait) return; document.getElementById('main')?.scrollTo(0, 0); card = card?.id ? card : null; const from = card ? { card } : A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ split: card && { id: card.id, mod: card.mod }, wait: 'Reading…', bar: 0.02, msg: '', detail: '' });
+  if (A.wait) return; document.getElementById('main')?.scrollTo(0, 0); card = card?.id ? card : null; const from = card ? { card } : A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ split: card && { id: card.id, mod: card.mod }, wait: 'Reading…', bar: 0.02, msg: '', detail: '', fail: false, hid: false });
   // The bar and the list follow the cards as they arrive. While Gemini is still reading, the bar creeps through the first quarter of each part. It never goes back.
   let part = -1, parts = 1, slow = 0, shown = 0; const move = (x) => adds({ bar: Math.max(A.bar, Math.min(0.97, (Math.max(0, part) + x) / parts)) }), say = (...l) => adds({ log: [...A.log, ...l] }), creep = setInterval(() => { slow += (0.25 - slow) * 0.05; move(slow); }, 500);
   adds({ log: [`Opening ${card ? 'the card' : A.way === 'file' ? A.files.map((f) => f.name).join(', ') : 'your notes'}`] });
@@ -21,9 +22,9 @@ async function make(card) {
       if (got.length > shown) { say(...got.slice(shown).map((t) => ({ t }))); shown = got.length; const all = A.log.filter((x) => x.t).length; adds({ wait: `${many(all, 'card')} so far` }); }
       move(got.length ? 0.25 + 0.75 * Math.min(1, got.length / of) : slow);
     }), out = C.clean(list, A.mod && deck(A.mod) ? Object.entries(deck(A.mod).cards).filter(([id]) => id !== card?.id).map((x) => x[1]) : []);
-    if (!out.cards.length) return adds({ wait: '', msg: out.same ? 'Every card it found is already in this module.' : "It didn't find anything to make cards from." });
-    play('make'); adds({ wait: '', list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); if (S.path.startsWith('add')) document.getElementById('main')?.scrollTo(0, 0); else toast('Your new cards are ready to check. Press + to see them.');
-  } catch (e) { play('almost'); adds({ wait: '', msg: WHYNOT[e?.why] || WHYNOT.odd, detail: e?.why && !['offline', 'setup', 'big', 'empty', 'file'].includes(e.why) ? e.text || '' : e?.why ? '' : reason(e) }); } finally { clearInterval(creep); }
+    if (!out.cards.length) return adds({ wait: '', fail: true, hid: false, msg: out.same ? 'Every card it found is already in this module.' : "It didn't find anything to make cards from." });
+    play('make'); adds({ wait: '', hid: false, list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); if (adding()) document.getElementById('main')?.scrollTo(0, 0);
+  } catch (e) { play('almost'); adds({ wait: '', fail: true, hid: false, msg: WHYNOT[e?.why] || WHYNOT.odd, detail: e?.why && !['offline', 'setup', 'big', 'empty', 'file'].includes(e.why) ? e.text || '' : e?.why ? '' : reason(e) }); } finally { clearInterval(creep); }
 }
 const room = (mod) => FULL - Object.keys(deck(mod)?.cards || {}).length;
 // Cards keep the order they were made in: their ids sort by time.
@@ -64,10 +65,18 @@ function Live() {
   const ref = useRef(); useEffect(() => { ref.current.scrollTop = ref.current.scrollHeight; }, [A.log.length]);
   return html`<div class="live" ref=${ref} role="log" aria-live="off" aria-label="What Gemini is doing" tabindex="0">${A.log.map((x, i) => html`<div key=${i} class=${x.t ? 'new' : ''}>${x.t || x}</div>`)}<div class="cursor" aria-hidden="true"></div></div>`;
 }
+// The same progress in a small pop-up, on every other screen. Tap it to go back to the cards. Hidden, it comes back when they're ready.
+function Making() {
+  if (adding() || A.hid || !(A.wait || A.list || A.fail)) return null; const p = Math.round(A.bar * 100), last = A.log.at(-1);
+  const [t, s] = A.wait ? [A.log.some((x) => x.t) ? A.wait : 'Making cards', last?.t || last || ''] : A.list ? [`${many(A.list.length, 'card')} ready`, 'Tap to check and save'] : ["Your cards weren't made", 'Tap to see why'];
+  return html`<div class="pop" role="group" aria-label="New cards"><button class="popgo" data-snd="open" onClick=${() => { A.fail = false; go('add'); }}><span class="between"><b role="status">${t}</b>${A.wait && html`<b>${p}%</b>`}</span><small>${s}</small>${A.wait && html`<span class="bar" role="progressbar" aria-label="Making cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${p}><i style=${`width:${p}%`}></i></span>`}</button><button class="icon" aria-label="Hide" data-snd="back" onClick=${() => adds({ hid: true })}><${Icon} n="x"/></button></div>`;
+}
 function Add({ mod }) {
-  useEffect(() => { const d = mod && deck(mod); if (d) adds({ mod, sub: d.sub }); else if (!deck(A.mod)) { const l = subsNow(); adds({ mod: '', sub: l.some((x) => x.id === A.sub) ? A.sub : l.length === 1 ? l[0].id : '' }); } }, [mod]);
+  useEffect(() => { if (A.fail) adds({ fail: false }); }, [A.fail]);
+  // Cards being made, or waiting to be checked, stay with the module they were made for.
+  useEffect(() => { const d = mod && deck(mod); if ((A.wait || A.list) && deck(A.mod)) return; if (d) adds({ mod, sub: d.sub }); else if (!deck(A.mod)) { const l = subsNow(); adds({ mod: '', sub: l.some((x) => x.id === A.sub) ? A.sub : l.length === 1 ? l[0].id : '' }); } }, [mod]);
   if (A.list) return html`<${Check}/>`; if (!subsNow().length) return html`<div class="page"><${Top} t="Add cards"/><${FirstSubject}/></div>`;
-  if (A.wait) return html`<div class="page"><${Top} t="Making cards"/><div class="making"><div class="between"><b role="status">${A.wait}</b><b>${Math.round(A.bar * 100)}%</b></div><div class="bar" role="progressbar" aria-label="Making cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(A.bar * 100)}><i style=${`width:${A.bar * 100}%`}></i></div><${Live}/><small>You can look around Comet while this runs. Keep it open.</small></div></div>`;
+  if (A.wait) return html`<div class="page"><${Top} t="Making cards"/><div class="making"><div class="between"><b role="status">${A.wait}</b><b>${Math.round(A.bar * 100)}%</b></div><div class="bar" role="progressbar" aria-label="Making cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(A.bar * 100)}><i style=${`width:${A.bar * 100}%`}></i></div><${Live}/><small>You can use the rest of Comet while this runs. A small pop-up shows how far it is. Keep Comet open.</small></div></div>`;
   const ready = A.mod && (A.way === 'file' ? A.files.length : A.text.trim().length > 20);
   return html`<div class="page"><${Top} t="Add cards"/><${Where}/><div class="pick" style="--n:3" role="group" aria-label="How">${[['notes', 'Notes'], ['file', 'File'], ['type', 'Type']].map(([k, n]) => html`<button aria-pressed=${A.way === k} onClick=${() => adds({ way: k, msg: '', detail: '' })}>${n}</button>`)}</div>
     ${A.way === 'notes' && html`<div class="stack"><label for="notes"><b>Paste your notes, the way you wrote them</b></label><textarea id="notes" rows="11" value=${A.text} onInput=${(e) => adds({ text: e.target.value })}></textarea></div>`}
