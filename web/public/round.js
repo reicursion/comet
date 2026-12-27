@@ -7,12 +7,17 @@ function fits(scope, mode, starred) {
   const all = within(scope, starred); if (mode === 'mixed' || mode === 'cards') return all; const by = {}; cards().forEach((c) => (by[c.sub] ||= []).push(c));
   const l = all.filter((c) => C.can(mode, c, by[c.sub] || [])); return l.length > (mode === 'match' ? 1 : 0) ? l : all;
 }
+// Five for a quick drill: from the topics you missed in practice tests first, then the ones closest to being forgotten.
+function weakest(scope, all) {
+  const miss = {}, now = Date.now(); papersOf(scope.slice(2)).filter((p) => p.done).slice(-3).forEach((p) => p.qs.forEach((q, i) => { if (!C.graded(q, p.ans[i])) miss[C.norm(q.p)] = (miss[C.norm(q.p)] || 0) + 1; }));
+  const w = new Map(all.map((c) => [c, (c.r ? 1 - C.recall(c, now) : 0.12) + Math.min(5, miss[C.norm(topicName(c))] || 0) * 0.06 + Math.random() * 0.03 - (c.l && dayOf(c.l) === today() ? 1 : 0)])); return [...all].sort((a, b) => w.get(b) - w.get(a)).slice(0, 5);
+}
 // Still to do: cards that are ready, and ones never studied.
 const pending = (l) => l.filter((c) => !c.r || isDue(c)).length;
 // With whole, a round has every card instead of ten. The ones already answered today go last, so stopping halfway loses nothing.
 function startRound(scope, mode, starred = false, whole = false) {
   const now = Date.now(), pool = cards(), all = fits(scope, mode, starred); if (!all.length) return; leaveRound();
-  const picked = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near, size: Math.min(C.ROUND, pending(all)) || C.ROUND }), list = mine().order ? inOrder(picked, whole) : picked;
+  const picked = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope[0] === 'd' ? weakest(scope, all) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near, size: Math.min(C.ROUND, pending(all)) || C.ROUND }), list = mine().order ? inOrder(picked, whole) : picked;
   R = { scope, mode, starred, whole, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, was: share(within(scope)) };
   if (mode === 'match') R.pairs = pairsOf(list); else R.items = list.map((c) => ask(c, mode, pool));
   if (S.path === 'round') { document.getElementById('main')?.scrollTo(0, 0); draw(); } else go('round');
@@ -119,12 +124,12 @@ function Comeback({ list }) {
   return html`<section class="box"><h2>When these come back</h2><svg class="plot" viewBox="0 0 350 150" role="img" aria-label=${P.map((p) => say(p.n)).join(', ')}><path class="grid" d="M10 122H340"/><path class="keep" d=${line}/>${P.map((p) => html`<path class="grid" d=${`M${p.x} ${p.y + 8}V122`}/><circle class="k" cx=${p.x} cy=${p.y} r="5"/>`)}${P.map((p, i) => { const [a, ...b] = say(p.n).split(/ (?=\S+$)/); return html`<text x=${p.x} y="137" text-anchor="middle">${b.length ? a : a}</text>${b.length > 0 && html`<text x=${p.x} y="150" text-anchor="middle">${b[0]}</text>`}`; })}</svg><small>The gaps grow as you remember them. The dates are estimates.${soon > 0 ? ` ${soon === list.length ? 'All of these come' : soon === 1 ? 'One of these comes' : `${soon} of these come`} back before your ${t.n}.` : ''}</small></section>`;
 }
 function Done() {
-  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, m = Math.max(1, Math.round(R.log.reduce((n, x) => n + x.ms, 0) / 6e4)), all = within(R.scope), left = R.whole ? 0 : pending(fits(R.scope, R.mode, R.starred)), again = () => startRound(R.scope, R.mode, R.starred, R.whole), p = share(all), did = [...(R.ids || [])].map(cardOf).filter(Boolean), n = Math.min(C.ROUND, left);
+  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, m = Math.max(1, Math.round(R.log.reduce((n, x) => n + x.ms, 0) / 6e4)), all = within(R.scope), left = R.whole || R.scope[0] === 'd' ? 0 : pending(fits(R.scope, R.mode, R.starred)), again = () => startRound(R.scope, R.mode, R.starred, R.whole), p = share(all), did = [...(R.ids || [])].map(cardOf).filter(Boolean), n = Math.min(C.ROUND, left);
   return html`<div class="page done tone" style=${'mp'.includes(R.scope[0]) && deck(R.scope.slice(2).split('/')[0]) ? hue(deck(R.scope.slice(2).split('/')[0]).sub) : '--c:var(--hot)'}><div><h1>${R.whole ? 'All done' : 'Set done'}</h1><p>${R.got} right the first time${R.soon ? `, ${R.soon} after another try` : ''}. ${many(m, 'minute')}. ${R.timer ? "Orbit's timer is already counting this time." : R.kept ? 'The time is in your Study stats.' : ''}</p></div>
-    ${all.length > 0 && html`<div class="after"><${Ring} p=${p} s=${64} w=${7}/><div class="grow"><b>${scopeName(R.scope)}</b><small>${p > R.was ? `${R.was}% studied before this set. ` : ''}${left ? `${many(left, 'card')} left.` : 'Nothing left for today.'}</small></div></div>`}
+    ${all.length > 0 && html`<div class="after"><${Ring} p=${p} s=${64} w=${7}/><div class="grow"><b>${scopeName(R.scope)}</b><small>${p > R.was ? `${R.was}% studied before this set. ` : ''}${left ? `${many(left, 'card')} left.` : R.scope[0] === 'd' ? 'A quick drill of your weakest cards.' : 'Nothing left for today.'}</small></div></div>`}
     <${Comeback} list=${did}/>
     ${!mine().noxp && html`<div class="level"><div class="between"><b>+${R.xp} EXP</b><small>${up ? `You reached level ${l.n}` : `Level ${l.n}`}, ${l.in} of ${l.of}</small></div><div class="bar"><i style=${`width:${l.in / l.of * 100}%`}></i></div></div>`}
-    <div class="foot">${left ? html`<button class="main" data-snd="start" onClick=${again}><${Icon} n="cards"/>Next ${many(n, 'card')}</button><button class="line" onClick=${back}>Stop here</button>` : html`<button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>${R.whole ? 'All again' : 'Practice more'}</button>`}</div></div>`;
+    <div class="foot">${left ? html`<button class="main" data-snd="start" onClick=${again}><${Icon} n="cards"/>Next ${many(n, 'card')}</button><button class="line" onClick=${back}>Stop here</button>` : html`<button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>${R.whole ? 'All again' : R.scope[0] === 'd' ? 'Another 5' : 'Practice more'}</button>`}</div></div>`;
 }
 function Round() {
   if (!R) return html`<div class="page"><${Top} t="Round"/><p>That round is over. What you answered is saved.</p><button class="main" data-snd="start" disabled=${!within('all').length} onClick=${() => startRound('all', 'mixed')}>Start a round</button></div>`;
