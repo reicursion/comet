@@ -20,13 +20,13 @@ async function models() {
   const card = { type: 'object', properties: { kind: { type: 'string', enum: ['term', 'question'] }, answer: { type: 'string' }, prompt: { type: 'string' }, sentence: { type: 'string' } }, required: ['kind', 'answer', 'prompt', 'sentence'] };
   return AI.models = TRY.map((model) => K.getGenerativeModel(ai, { model, systemInstruction: RULES, generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'object', properties: { cards: { type: 'array', items: card } }, required: ['cards'] } } }, { timeout: 150000 }));
 }
-const LIMIT = /\b429\b|quota|resource.?exhausted|rate.?limit/i, GONE = /\b404\b|not.?found|\b50[03]\b|overloaded|unavailable/i, BLOCKED = /app.?check|recaptcha|\b40[13]\b|api-not-enabled|permission/i;
+const LIMIT = /\b429\b|quota|resource.?exhausted|rate.?limit/i, GONE = /\b404\b|not.?found|\b50[03]\b|overloaded|unavailable/i, BLOCKED = /app.?check|recaptcha|\b40[13]\b|api-not-enabled|api key|permission/i;
 async function askGemini(parts, many) {
   const list = await models(); let last;
   for (const m of list) {
     try { const r = await m.generateContent([...parts, { text: `Make about ${many} cards from the material above.` }]), out = JSON.parse(r.response.text()); if (!Array.isArray(out.cards)) throw { why: 'odd' }; return out.cards; } catch (e) { last = e; const t = String(e?.message || e); if (e instanceof SyntaxError || e?.why === 'odd' || (!LIMIT.test(t) && !GONE.test(t))) break; }
   }
-  const t = String(last?.message || last); throw { why: last?.why || (last instanceof SyntaxError ? 'odd' : LIMIT.test(t) ? 'limit' : BLOCKED.test(t) ? 'setup' : /fetch|network/i.test(t) || !navigator.onLine ? 'offline' : 'odd'), text: t.slice(0, 200) };
+  const t = String(last?.message || last); throw { why: last?.why || (last instanceof SyntaxError ? 'odd' : LIMIT.test(t) ? 'limit' : BLOCKED.test(t) ? 'setup' : /failed to fetch|network|load failed/i.test(t) || !navigator.onLine ? 'offline' : 'odd'), text: t.slice(0, 200) };
 }
 const base64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no({ why: 'file' }); r.readAsDataURL(file); });
 const perWords = (text) => Math.max(4, Math.min(40, Math.round(text.split(/\s+/).length / 35)));

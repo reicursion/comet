@@ -1,10 +1,11 @@
 // A round: up to ten cards, one after the other, in one mode or a mix. Missed cards come back before it ends.
 let R = null;
 function startRound(scope, mode, starred = false) {
-  const now = Date.now(), all = within(scope, starred); if (!all.length) return;
+  const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return;
+  if (['fill', 'quiz', 'tf'].includes(mode)) { const fit = all.filter((c) => C.can(mode, c, pool.filter((x) => x.sub === c.sub))); if (fit.length) all = fit; }
   const list = scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near });
   R = { scope, mode, starred, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };
-  if (mode === 'match') R.pairs = pairsOf(list); else { const pool = cards(); R.items = list.map((c) => ask(c, mode, pool)); }
+  if (mode === 'match') R.pairs = pairsOf(list); else R.items = list.map((c) => ask(c, mode, pool));
   if (S.path === 'round') { document.getElementById('main')?.scrollTo(0, 0); draw(); } else go('round');
 }
 const ask = (c, mode, pool = cards()) => ({ id: c.id, back: false, typed: '', res: null, ...C.question(c, mode, pool.filter((x) => x.sub === c.sub)) });
@@ -57,12 +58,13 @@ function Pic({ id }) {
   return img ? html`<img class="shot" src=${img} alt="Picture on this card"/>` : html`<div class="shot none">${img === null ? 'Loading the picture…' : "The picture isn't on this device. It shows when you're online."}</div>`;
 }
 const Front = ({ c, side }) => c.pic && !c.ps === !side ? html`<${Pic} id=${c.pic}/>` : null;
+// The buttons under the box have keys, so a tap on one never lands on the one that replaces it.
 function Typed({ it, c, children }) {
   const ref = useRef(); useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [it]);
   const others = cards().filter((x) => x.sub === c.sub && x.id !== c.id && C.norm(x.t) !== C.norm(c.t)).map((x) => x.t);
   return html`<form class="answering" onSubmit=${(e) => { e.preventDefault(); if (it.res) return next(); if (it.typed.trim()) answer(C.judge(it.typed, c.t, others)); }}><div class="asks">${children}
       <label for="typed">Your answer</label><input id="typed" ref=${ref} class=${it.res ? it.res.ok ? 'good' : 'off' : ''} readonly=${!!it.res} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint=${it.res ? 'next' : 'done'} value=${it.typed} onInput=${(e) => { it.typed = e.target.value; draw(); }}/>${it.res && html`<${Verdict} it=${it} c=${c}/>`}</div>
-    <div class="foot">${it.res ? html`${!it.res.ok && html`<button type="button" class="line" data-snd="none" onClick=${() => { it.res = { ok: true, mine: true }; play('yes'); draw(); }}>I was right</button>`}<button class="main">Next</button>` : html`<button class="main" data-snd="none" disabled=${!it.typed.trim()}>Check</button><button type="button" class="link" data-snd="none" onClick=${() => answer(false)}>I don't know</button>`}</div></form>`;
+    <div class="foot">${it.res ? html`${!it.res.ok && html`<button key="mine" type="button" class="line" data-snd="none" onClick=${() => { it.res = { ok: true, mine: true }; play('yes'); draw(); }}>I was right</button>`}<button key="next" class="main">Next</button>` : html`<button key="check" class="main" data-snd="none" disabled=${!it.typed.trim()}>Check</button><button key="dunno" type="button" class="link" data-snd="none" onClick=${() => answer(false)}>I don't know</button>`}</div></form>`;
 }
 const Exp = ({ it }) => !mine().noxp && !it.again && html`<b class="xp">+${it.res.ok ? C.EXP.right : C.EXP.try} EXP</b>`;
 const Verdict = ({ it, c }) => html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div>${(!it.res.ok || C.norm(it.typed || c.t) !== C.norm(c.t)) && html`<span>${it.res.ok ? '' : 'The answer is '}<b>${c.t}</b></span>`}<${Front} c=${c} side=${true}/>${!it.res.ok && !it.again && html`<small>It comes back later in this round.</small>`}</div>`;
