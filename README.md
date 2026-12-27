@@ -13,7 +13,7 @@
 Comet is a flashcard app for daily studying. It turns your own class notes into cards, lets you study them in different ways, and brings each card back before you forget it. It's a separate app that works with [Orbit](https://hello-orbit.web.app)'s Study tab.
 
 > [!IMPORTANT]
-> **The first version is built, but not online yet.** Its web address and Gemini still have to be [switched on once](#first-setup-).
+> **Comet is at [hello-comet.web.app](https://hello-comet.web.app).** Making cards with Gemini still has to be [switched on](#first-setup-). Until then, you can type cards yourself.
 
 ## Contents
 
