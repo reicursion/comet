@@ -1,10 +1,11 @@
 // A round: up to ten cards, one after the other, in one mode or a mix. Missed cards come back before it ends.
 let R = null;
-function startRound(scope, mode, starred = false) {
+// With whole, a round has every card instead of ten. The ones already answered today go last, so stopping halfway loses nothing.
+function startRound(scope, mode, starred = false, whole = false) {
   const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return; leaveRound();
   if (['fill', 'quiz', 'tf'].includes(mode)) { const fit = all.filter((c) => C.can(mode, c, pool.filter((x) => x.sub === c.sub))); if (fit.length) all = fit; }
-  const list = scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near });
-  R = { scope, mode, starred, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };
+  const list = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near });
+  R = { scope, mode, starred, whole, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };
   if (mode === 'match') R.pairs = pairsOf(list); else R.items = list.map((c) => ask(c, mode, pool));
   if (S.path === 'round') { document.getElementById('main')?.scrollTo(0, 0); draw(); } else go('round');
 }
@@ -81,11 +82,11 @@ function Match() {
   return html`<p>Tap a term, then its meaning.</p><div class="match">${p.a.map((id, i) => html`${tile('a', id)}${tile('b', p.b[i])}`)}</div>`;
 }
 function Done() {
-  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, ms = R.log.reduce((n, x) => n + x.ms, 0), m = Math.max(1, Math.round(ms / 6e4)), stars = R.items ? new Set(R.items.map((x) => x.id).filter((id) => cardOf(id)?.star)).size : 0, again = () => startRound(R.scope, R.mode, R.starred);
+  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, ms = R.log.reduce((n, x) => n + x.ms, 0), m = Math.max(1, Math.round(ms / 6e4)), stars = R.items ? new Set(R.items.map((x) => x.id).filter((id) => cardOf(id)?.star)).size : 0, again = () => startRound(R.scope, R.mode, R.starred, R.whole);
   return html`<div class="page done"><div><h1>Round done</h1><p>${many(R.n, 'card')}, ${many(m, 'minute')}. ${R.timer ? "Orbit's timer is already counting this time." : R.kept ? 'The time is in your Study stats.' : ''}</p></div>
     ${!mine().noxp && html`<div class="hero"><h2>+${R.xp} EXP</h2><div class="level"><div class="between"><b>${up ? `You reached level ${l.n}` : `Level ${l.n}`}</b><small>${l.in} of ${l.of} EXP</small></div><div class="bar"><i style=${`width:${l.in / l.of * 100}%`}></i></div></div></div>`}
     <div class="rows"><div class="plainrow"><span class="grow">Got it</span><b>${R.got}</b></div><div class="plainrow"><span class="grow">Coming back soon</span><b>${R.soon}</b></div>${stars > 0 && html`<div class="plainrow"><span class="grow">Starred</span><b>${stars}</b></div>`}</div>
-    <div class="foot"><button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>Another round</button></div></div>`;
+    <div class="foot"><button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>${R.whole ? 'All again' : 'Another round'}</button></div></div>`;
 }
 function Round() {
   if (!R) return html`<div class="page"><${Top} t="Round"/><p>That round is over. What you answered is saved.</p><button class="main" data-snd="start" disabled=${!within('all').length} onClick=${() => startRound('all', 'mixed')}>Start a round</button></div>`;

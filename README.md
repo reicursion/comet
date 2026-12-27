@@ -52,6 +52,7 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 2. Try to answer before you look.
 3. Do another round, or stop there.
 
+- **Want the whole deck?** <kbd>Study all</kbd> on a module, subject or exam goes through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
 - **Missed cards** come back in the same round, so you get another try.
 - **Questions get harder as you learn.** A new card starts with choices to pick from. Once you know it, you type the answer.
 - **Stars:** star a card anywhere, even in the middle of a round, and study only those later.
@@ -67,7 +68,7 @@ There are no hearts, streaks or leaderboards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.webp"><img src="docs/readme/modes-light.webp" width="620" alt="The list of modes and a multiple choice question, with sample cards"></picture></p>
 
-Study a subject, a module, an exam or your starred cards in any of these:
+Study a subject, a module, an exam or your starred cards in any of these. Choose a round of 10 or all the cards at the top:
 
 | Mode | What you do |
 | --- | --- |

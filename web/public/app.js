@@ -1,12 +1,12 @@
 // What you have saved, and every screen except the round itself (round.js) and adding cards (add.js).
-const S = { path: location.hash.slice(1), toast: null, dialog: null, login: { email: '', pass: '', make: false, wait: false, msg: '' }, only: '', span: 7, bar: 0, msg: '' };
+const S = { path: location.hash.slice(1), toast: null, dialog: null, login: { email: '', pass: '', make: false, wait: false, msg: '' }, only: '', all: false, span: 7, bar: 0, msg: '' };
 const set = (p) => { Object.assign(S, p); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // Moving between pages uses the browser's own history, so the phone's back swipe works.
 const deep = () => history.state?.n || 0;
-function show(path) { if (path === S.path) return draw(); if (S.path === 'round') leaveRound(); Object.assign(S, { path, only: '', dialog: null, msg: '', bar: 0 }); document.getElementById('main')?.scrollTo(0, 0); draw(); }
+function show(path) { if (path === S.path) return draw(); if (S.path === 'round') leaveRound(); Object.assign(S, { path, only: '', all: false, dialog: null, msg: '', bar: 0 }); document.getElementById('main')?.scrollTo(0, 0); draw(); }
 const go = (path) => { history.pushState({ n: deep() + 1 }, '', '#' + path); show(path); };
 const swapTo = (path) => { history.replaceState(history.state, '', '#' + path); show(path); };
 const back = () => { if (deep()) history.back(); else swapTo(''); };
@@ -105,11 +105,13 @@ function FirstSubject() {
 }
 const remember = (scope) => { const l = within(scope).filter((c) => c.r), now = Date.now(); return l.length ? Math.round(l.reduce((n, c) => n + C.recall(c, now), 0) / l.length * 100) + '%' : 'New'; };
 
+// Every card at once. Not shown when a normal round already has them all.
+const All = ({ scope, mode, n, starred }) => n > C.ROUND && html`<button class="line" data-snd="start" onClick=${() => startRound(scope, mode, starred, true)}><${Icon} n="sync"/>Study all ${many(n, 'card')}</button>`;
 function Subject({ id }) {
   if (!subOf(id)) return html`<div class="page"><${Top} t="Subject"/><p>This subject isn't in Orbit any more.</p></div>`;
   const list = decksOf(id), ts = tests().filter((t) => t.sub === id), now = ts.filter((t) => t.d >= today()), past = ts.filter((t) => t.d < today()).reverse(), n = within('s:' + id).length;
   const line = (t) => html`<${Row} key=${t.id} to=${'t/' + t.id} i="hourglass" n=${t.n} sub=${modWords(t)} end=${t.d >= today() ? left(t.d) : say(t.d)}/>`;
-  return html`<div class="page"><${Top} t=${subName(id)}/>${n > 0 && html`<div class="two"><button class="main" data-snd="start" onClick=${() => startRound('s:' + id, 'mixed')}>Start a round</button><button class="line" data-snd="open" onClick=${() => go('modes/s:' + id)}><${Icon} n="todo"/>Modes</button></div>`}
+  return html`<div class="page"><${Top} t=${subName(id)}/>${n > 0 && html`<div class="two"><button class="main" data-snd="start" onClick=${() => startRound('s:' + id, 'mixed')}>Start a round</button><button class="line" data-snd="open" onClick=${() => go('modes/s:' + id)}><${Icon} n="todo"/>Modes</button><${All} scope=${'s:' + id} mode="mixed" n=${n}/></div>`}
     <section><div class="head"><h2>Quizzes and exams</h2><button class="icon" aria-label="Add a quiz or exam" data-snd="open" onClick=${() => set({ dialog: { k: 'test', sub: id, n: '', d: '', cd: '', mods: [] } })}><${Icon} n="plus" s="22"/></button></div>${now.length ? html`<div class="rows">${now.map(line)}</div>` : html`<p>Add one to study only what it covers.</p>`}${past.length > 0 && html`<details><summary>Past ones</summary><div class="rows">${past.map(line)}</div></details>`}</section>
     <section><div class="head"><h2>Modules</h2><button class="icon" aria-label="Add a module" data-snd="open" onClick=${() => set({ dialog: { k: 'mod', sub: id, n: '' } })}><${Icon} n="plus" s="22"/></button></div>${list.length ? html`<div class="rows">${list.map((d) => html`<${Row} key=${d.id} to=${'m/' + d.id} i="folder" n=${d.n} end=${String(Object.keys(d.cards).length)}/>`)}</div>` : html`<p>Add a folder for each module or chapter.</p>`}</section></div>`;
 }
@@ -117,7 +119,7 @@ function Deck({ id }) {
   const d = deck(id); if (!d) return html`<div class="page"><${Top} t="Module"/><p>This module was deleted.</p></div>`;
   const all = cards().filter((c) => c.mod === id), only = S.only === 'star', list = only ? all.filter((c) => c.star) : all, scope = 'm:' + id;
   return html`<div class="page"><${Top} t=${d.n}><button class="icon" aria-label="Change this module" data-snd="open" onClick=${() => set({ dialog: { k: 'mod', id, sub: d.sub, n: d.n } })}><${Icon} n="pencil"/></button><button class="icon" aria-label="Add cards" data-snd="open" onClick=${() => go('add/' + id)}><${Icon} n="plus" s="22"/></button><//>
-    ${all.length > 0 ? html`<div class="two"><button class="main" data-snd="start" onClick=${() => startRound(scope, 'cards', only)}><${Icon} n="cards"/>Flashcards</button><button class="line" data-snd="open" onClick=${() => go('modes/' + scope)}><${Icon} n="todo"/>Modes</button></div>
+    ${all.length > 0 ? html`<div class="two"><button class="main" data-snd="start" onClick=${() => startRound(scope, 'cards', only)}><${Icon} n="cards"/>Flashcards</button><button class="line" data-snd="open" onClick=${() => go('modes/' + scope)}><${Icon} n="todo"/>Modes</button><${All} scope=${scope} mode="cards" n=${list.length} starred=${only}/></div>
     <div class="pick"><button aria-pressed=${!only} onClick=${() => set({ only: '' })}>All</button><button aria-pressed=${only} onClick=${() => set({ only: 'star' })}>Starred</button></div>
     <div class="rows cards">${list.map((c) => html`<div class="cardrow" key=${c.id}><button class="grow" data-snd="open" onClick=${() => editCard(c)}><b>${c.t}</b><small>${c.m}</small></button>${c.pic && html`<${Icon} n="pic" s="18"/>`}<${Star} c=${c}/></div>`)}</div>${!list.length && html`<p>No starred cards here yet.</p>`}`
     : html`<p>No cards here yet.</p><button class="main" data-snd="open" onClick=${() => go('add/' + id)}>Add cards</button>`}</div>`;
@@ -129,13 +131,13 @@ function Exam({ id }) {
     <div class="tile still"><${Icon} n="hourglass"/><span class="grow"><b>${say(t.d)}</b><small>${t.live ? 'Date from Orbit' : subName(t.sub)}</small></span><b>${t.d < today() ? 'Done' : left(t.d)}</b></div>
     ${n > 0 && html`<button class="tile edge" data-snd="open" onClick=${() => go('memory/' + scope)}><b class="grow">Memory</b><b>${remember(scope)}</b><${Icon} n="right" s="16"/></button>`}
     <section><h2>What does it cover?</h2>${list.length ? html`<div class="rows">${list.map((d) => html`<label class="check" key=${d.id}><input type="checkbox" checked=${t.mods.includes(d.id)} onChange=${() => tick(d.id)}/><span class="grow">${d.n}</span><small>${Object.keys(d.cards).length}</small></label>`)}</div>` : html`<p>Add modules to ${subName(t.sub)} first.</p>`}</section>
-    <div class="foot"><small>${many(n, 'card')} for this one</small><div class="two"><button class="main" data-snd="start" disabled=${!n} onClick=${() => startRound(scope, 'mixed')}>Start a round</button><button class="line" data-snd="open" disabled=${!n} onClick=${() => go('modes/' + scope)}><${Icon} n="todo"/>Modes</button></div></div></div>`;
+    <div class="foot"><small>${many(n, 'card')} for this one</small><div class="two"><button class="main" data-snd="start" disabled=${!n} onClick=${() => startRound(scope, 'mixed')}>Start a round</button><button class="line" data-snd="open" disabled=${!n} onClick=${() => go('modes/' + scope)}><${Icon} n="todo"/>Modes</button><${All} scope=${scope} mode="mixed" n=${n}/></div></div></div>`;
 }
 const MODES = [['mixed', 'Mixed', 'A bit of everything'], ['cards', 'Flashcards', 'Flip and rate yourself'], ['quiz', 'Multiple choice', 'Pick from four answers'], ['fill', 'Fill in the blank', 'Type the missing word'], ['ident', 'Identification', 'Read the meaning, name the term'], ['tf', 'True or false', 'Decide if it is right'], ['match', 'Matching', 'Pair terms with meanings']];
 function Modes({ scope }) {
   const only = S.only === 'star' && scope !== 'star', list = within(scope, only), pool = cards().filter((c) => list.some((x) => x.sub === c.sub)), has = { quiz: () => list.some((c) => C.can('quiz', c, pool)), tf: () => list.some((c) => C.can('tf', c, pool)), fill: () => list.some((c) => C.can('fill', c, pool)), match: () => new Set(list.map((c) => C.norm(c.t))).size > 1 };
   const need = { quiz: 'Needs a few more cards', tf: 'Needs one more card', fill: 'These cards have no sentences yet', match: 'Needs one more card' };
-  return html`<div class="page"><${Top} t="Modes"/><p>${scopeName(scope)}, ${many(list.length, 'card')}</p><div class="rows">${MODES.map(([k, n, what]) => { const ok = list.length > 0 && (!has[k] || has[k]()); return html`<${Row} key=${k} n=${n} sub=${ok || !list.length ? what : need[k]} disabled=${!ok} snd="start" act=${() => startRound(scope, k, only)}/>`; })}</div>${scope !== 'star' && html`<label class="check plain"><input type="checkbox" checked=${only} onChange=${() => set({ only: only ? '' : 'star' })}/><span>Starred cards only</span></label>`}</div>`;
+  return html`<div class="page"><${Top} t="Modes"/><p>${scopeName(scope)}, ${many(list.length, 'card')}</p>${list.length > C.ROUND && html`<div class="pick" role="group" aria-label="How many"><button aria-pressed=${!S.all} onClick=${() => set({ all: false })}>Round of ${C.ROUND}</button><button aria-pressed=${S.all} onClick=${() => set({ all: true })}>All ${list.length}</button></div>`}<div class="rows">${MODES.map(([k, n, what]) => { const ok = list.length > 0 && (!has[k] || has[k]()); return html`<${Row} key=${k} n=${n} sub=${ok || !list.length ? what : need[k]} disabled=${!ok} snd="start" act=${() => startRound(scope, k, only, S.all && list.length > C.ROUND)}/>`; })}</div>${scope !== 'star' && html`<label class="check plain"><input type="checkbox" checked=${only} onChange=${() => set({ only: only ? '' : 'star' })}/><span>Starred cards only</span></label>`}</div>`;
 }
 
 const Cover = ({ scope, path }) => html`<label class="between"><span>Show</span><select id="cover" value=${scope} onChange=${(e) => { swapTo(path + '/' + e.target.value); }}><option value="all">All cards</option>${upcoming().filter((t) => t.mods.length).map((t) => html`<option value=${'t:' + t.id}>${t.n}</option>`)}${subsNow().map((x) => html`<option value=${'s:' + x.id}>${subName(x.id)}</option>`)}</select></label>`;
