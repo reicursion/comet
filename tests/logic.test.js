@@ -51,6 +51,7 @@ A.equal(C.slides({ 'ppt/slides/slide10.xml': '<a:p><a:r><a:t>Last</a:t></a:r></a
 A.deepEqual(C.terms([{ term: 'Y1 - 2nd Term' }, { term: 'Year 2, First Term' }, { term: 'Y1 - 1st Term' }, { term: 'Y3 - 1st Term', off: true }, {}], 'Y2 - 1st Term'), ['Y2 - 1st Term', 'Y1 - 2nd Term', 'Y1 - 1st Term']); A.deepEqual(C.terms([{}], 'All'), []);
 const m = C.mergeSubjects([{ id: 'x', n: 'Abnormal', c: 'orange', t: 1 }], [{ id: 'p1', n: 'abnormal ', code: 'PSY1207', term: 'Y2 - 1st Term', c: 'blue' }, { id: 'p2', n: 'Stats', term: 'Y1 - 1st Term', c: 'red' }], 'All'); A.deepEqual(m.map((x) => [x.id, x.nid, x.c]), [['x', 'p1', 'orange'], ['n-p2', 'p2', 'red']]); A(C.inTerm('Year 2, first semester', 'Y2 - 1st Term')); A(!C.inTerm('Y1 - 1st Term', 'Y2 - 1st Term')); A(C.inTerm('', 'Y2 - 1st Term'));
 A.deepEqual(C.level(1840), { n: 4, in: 340, of: 500 });
+{ let c = {}; [1, 3, 1, 3, 3].forEach((g, i) => { c = C.review(c, g, at + i * 20 * 864e5); }); A.equal(c.b, 2); delete c.b; A.equal(C.missed(c), 2); A.equal(C.missed({}), 0); A.equal(C.missed(C.review({}, 3, at)), 0); }
 // Exams: the plan, Gemini's questions, scores
 { const T = [{ n: 'A', scope: 'a', left: 12, w: 'why' }, { n: 'B', scope: 'b', left: 8 }, { n: 'C', scope: 'c', left: 0 }], total = (p) => p.reduce((n, x) => n + (x.n || 0), 0);
   const p = C.plan(T, 6); A.equal(p.length, 6); A.deepEqual(p.map((x) => x.k), ['learn', 'learn', 'learn', 'learn', 'mock', 'rest']); A.equal(total(p), 20); A.equal(p[0].items[0].n, 'A'); A.deepEqual(p[2].items.map((x) => [x.n, x.count]), [['A', 2], ['B', 3]]);

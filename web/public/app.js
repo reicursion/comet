@@ -125,8 +125,8 @@ function Ahead() {
     <section><h2>${at.full}, ${many(at.n, 'card')}</h2><div class="rows">${Object.entries(at.by).sort((a, b) => b[1] - a[1]).map(([s, n]) => html`<div class="plainrow" key=${s}><${Dot} id=${s}/><span class="grow">${subName(s)}</span><b>${n}</b></div>`)}</div></section><div class="foot"><small>An estimate, if you study every day. It includes up to 10 new cards a day, and changes as you answer and add cards.</small></div></div>`;
 }
 
-async function saveFile(name, data) {
-  const file = new File([data], name, { type: 'application/json' });
+async function saveFile(name, data, type = 'application/json') {
+  const file = new File([data], name, { type });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
@@ -189,14 +189,14 @@ const Newer = () => ready() && !midway() && html`<div class="trouble" role="stat
 function Page() {
   const [k, a] = S.path.split(/\/(.*)/s), id = a && decodeURIComponent(a);
   if (k === 'go' && id) { queueMicrotask(() => { if (S.path !== 'go/' + a) return; swapTo('m/' + a); if (deck(id) && within('m:' + id).length) startRound('m:' + id, 'mixed'); }); return html`<div class="wait">Starting…</div>`; } // Orbit's Study opens a deck this way
-  return k === 'subjects' ? html`<${Subjects}/>` : k === 'exams' ? html`<${Exams}/>` : k === 'recent' ? html`<${Recent}/>` : k === 'arch' && id ? html`<${Archived} id=${id}/>` : k === 's' && id ? html`<${Subject} id=${id}/>` : k === 'm' && id ? html`<${Deck} id=${id}/>` : ['mp', 'mc', 'mm'].includes(k) && id ? html`<${Deck} id=${id} tab=${k}/>` : k === 't' && id ? html`<${Exam} id=${id}/>` : k === 'plan' && id ? html`<${Plan} id=${id}/>` : k === 'pred' && id ? html`<${Predict} id=${id}/>` : k === 'timed' && id ? html`<${Timed} id=${id}/>` : k === 'sheet' && id ? html`<${Sheet} id=${id}/>` : k === 'modes' ? html`<${Modes} scope=${id || 'all'}/>` : k === 'memory' ? html`<${Memory} scope=${id || 'all'}/>` : k === 'ahead' ? html`<${Ahead}/>` : k === 'add' ? html`<${Add} mod=${id}/>` : k === 'round' ? html`<${Round}/>` : k === 'settings' ? html`<${Settings}/>` : html`<${Home}/>`;
+  return k === 'subjects' ? html`<${Subjects}/>` : k === 'exams' ? html`<${Exams}/>` : k === 'recent' ? html`<${Recent}/>` : k === 'arch' && id ? html`<${Archived} id=${id}/>` : k === 's' && id ? html`<${Subject} id=${id}/>` : k === 'm' && id ? html`<${Deck} id=${id}/>` : ['mp', 'mc', 'mm'].includes(k) && id ? html`<${Deck} id=${id} tab=${k}/>` : k === 't' && id ? html`<${Exam} id=${id}/>` : k === 'fresh' && id ? html`<${Refresh} id=${id}/>` : k === 'plan' && id ? html`<${Plan} id=${id}/>` : k === 'pred' && id ? html`<${Predict} id=${id}/>` : k === 'timed' && id ? html`<${Timed} id=${id}/>` : k === 'sheet' && id ? html`<${Sheet} id=${id}/>` : k === 'modes' ? html`<${Modes} scope=${id || 'all'}/>` : k === 'memory' ? html`<${Memory} scope=${id || 'all'}/>` : k === 'ahead' ? html`<${Ahead}/>` : k === 'add' ? html`<${Add} mod=${id}/>` : k === 'round' ? html`<${Round}/>` : k === 'settings' ? html`<${Settings}/>` : html`<${Home}/>`;
 }
 const DIALOGS = { mod: () => ModDialog, test: () => TestDialog, card: () => CardDialog, vault: () => VaultDialog };
 function App() {
   const st = Store.state; if (st === 'signedout') return html`<main id="main"><${Login}/></main>`;
   if (st !== 'ready') return html`<div class="wait">${st === 'offline' ? "Couldn't open Comet. Check your internet, then try again." : st === 'lost' ? 'The connection to your cards stopped.' : Store.slow ? 'Still opening. The internet seems slow…' : 'Opening…'}${(st === 'offline' || st === 'lost') && html`<button class="line" onClick=${() => location.reload()}>Try again</button>`}</div>`;
   const D = S.dialog && DIALOGS[S.dialog.k](), at = S.path.split('/')[0], bar = at !== 'round' && at !== 'sheet';
-  return html`<div class="shell">${bar && html`<${Side}/>`}<main id="main"><${Trouble}/><${Newer}/>${Page()}</main></div><${Making}/>${['', 'subjects', 's', 'exams', 't', 'plan', 'memory', 'ahead', 'recent', 'arch'].includes(at) && html`<${Tabs}/>`}${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
+  return html`<div class="shell">${bar && html`<${Side}/>`}<main id="main"><${Trouble}/><${Newer}/>${Page()}</main></div><${Making}/>${['', 'subjects', 's', 'exams', 't', 'plan', 'fresh', 'memory', 'ahead', 'recent', 'arch'].includes(at) && html`<${Tabs}/>`}${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
 }
 let queued = false;
 function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); if (Store.state === 'ready') fetchNotion(); }); }

@@ -24,6 +24,8 @@ const C = (() => {
   const DECAY = F.parameters.w[20], FACTOR = Math.pow(0.9, -1 / DECAY) - 1;
   const recall = (c, at) => c.r ? Math.pow(1 + FACTOR * Math.max(0, at - c.l) / DAY / c.s, -DECAY) : 0;
   // grade: 1 again, 2 almost, 3 got it. busy(n) says how many cards already wait n days from now, so a full day can hand some to its neighbours.
+  // How many first answers were wrong. Cards from before this was counted show it in how their memory went: it drops after a miss, and starts under a day.
+  const missed = (c) => c.b ?? Math.max(c.x || 0, times(c).filter((v, i, l) => i ? v.s < l[i - 1].s : v.s < 0.9).length);
   function review(c, grade, at, busy) {
     const had = c.r ? { due: new Date(c.due), stability: c.s, difficulty: c.d, scheduled_days: Math.round((c.due - c.l) / DAY), reps: c.r, lapses: c.x || 0, learning_steps: 0, state: 2, last_review: new Date(c.l) } : FsrsKit.createEmptyCard(new Date(at));
     const n = F.next(had, new Date(at), grade).card; let days = Math.max(1, n.scheduled_days);
@@ -33,7 +35,7 @@ const C = (() => {
       days = best;
     }
     const s = Math.round(n.stability * 1e4) / 1e4;
-    return { s, d: Math.round(n.difficulty * 1e4) / 1e4, l: at, due: at + days * DAY, r: n.reps, x: n.lapses, h: [...(c.h || (c.r ? [c.l, c.s] : [])), at, s].slice(-2 * KEPT) };
+    return { s, d: Math.round(n.difficulty * 1e4) / 1e4, l: at, due: at + days * DAY, r: n.reps, x: n.lapses, b: missed(c) + (grade === 1 ? 1 : 0), h: [...(c.h || (c.r ? [c.l, c.s] : [])), at, s].slice(-2 * KEPT) };
   }
   // How a card's memory went: h is a flat list, when it was answered and how long it lasts from then, over and over. Older cards only know their last answer.
   const KEPT = 12, times = (c) => { const h = c.h || (c.r ? [c.l, c.s] : []), out = []; for (let i = 0; i < h.length; i += 2) out.push({ l: h[i], s: h[i + 1] }); return out; };
@@ -263,6 +265,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;

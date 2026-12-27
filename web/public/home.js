@@ -1,6 +1,6 @@
 // The four tabs, a subject and a module.
 const TABS = [['', 'Home', 'home', 'pink'], ['subjects', 'Subjects', 'folder', 'blue'], ['exams', 'Exams', 'hourglass', 'orange'], ['memory', 'Stats', 'chart', 'teal']];
-const tabNow = () => { const k = S.path.split('/')[0]; return ['subjects', 's', 'm', 'mm', 'mp', 'mc', 'arch'].includes(k) ? 'subjects' : ['exams', 't', 'plan', 'pred', 'timed'].includes(k) ? 'exams' : ['memory', 'ahead'].includes(k) ? 'memory' : ['', 'recent'].includes(k) ? '' : null; };
+const tabNow = () => { const k = S.path.split('/')[0]; return ['subjects', 's', 'm', 'mm', 'mp', 'mc', 'arch'].includes(k) ? 'subjects' : ['exams', 't', 'plan', 'fresh', 'pred', 'timed'].includes(k) ? 'exams' : ['memory', 'ahead'].includes(k) ? 'memory' : ['', 'recent'].includes(k) ? '' : null; };
 const TabList = () => TABS.map(([k, n, i, c]) => html`<button key=${n} aria-current=${tabNow() === k ? 'page' : null} style=${`--c:var(--${c})`} data-snd="open" onClick=${() => go(k)}><span><${Icon} n=${i} s="22"/></span>${n}</button>`);
 const Tabs = () => html`<nav class="tabs" aria-label="Main">${TabList()}</nav>`;
 const Side = () => html`<nav class="side" aria-label="Main"><b>Comet</b>${TabList()}<button class="main" data-snd="open" onClick=${() => go('add')}><${Icon} n="plus"/>Add cards</button><button class="quiet" data-snd="open" onClick=${() => go('settings')}><${Icon} n="gear" c="purple"/>Settings</button>${!mine().noxp && html`<${Level}/>`}</nav>`;
