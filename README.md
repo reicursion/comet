@@ -166,7 +166,7 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 ## Works with Orbit <img src="docs/readme/icon-orbit.svg" width="26" alt="">
 
 - **One account:** you sign in with your Orbit email and password.
-- **Subjects** are the ones in Orbit's Study, with the same short names and colors.
+- **Subjects** are the ones in Orbit's Study, with the same short names and colors. The first screen shows this term's. Choose another term in the box above them, or <kbd>All terms</kbd>.
 - **Study time:** each round is added to Study's Stats under its subject. If Orbit's study timer is running, that already counts it, so it isn't added twice.
 - **Exam dates** can follow Orbit's Countdown. Change the date there and Comet follows.
 

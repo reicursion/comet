@@ -42,7 +42,9 @@ function subs() {
   return subsMemo = { a, at: b.at, pick, term, list, by: new Map(list.map((x) => [x.id, x])) };
 }
 const subOf = (id) => subs().by.get(id), subName = (id) => subOf(id)?.sn || subOf(id)?.n || 'Removed subject', tone = (id) => TONES[subOf(id)?.c] || '#cc7b91';
-const subsNow = () => { const used = new Set(decks().map((d) => d.sub)); return subs().list.filter((x) => (!x.off && C.inTerm(x.term, subs().term)) || (used.has(x.id) && !x.off)); };
+// The term chosen on the first screen. Until one is chosen, or when it's gone from Orbit, it's the current one.
+const termsNow = () => C.terms(subs().list, subs().term), termNow = () => { const t = mine().term; return t && (t === 'All' || termsNow().includes(t)) ? t : subs().term; };
+const subsNow = () => { const used = new Set(decks().map((d) => d.sub)); return subs().list.filter((x) => (!x.off && (C.inTerm(x.term, subs().term) || C.inTerm(x.term, termNow()))) || (used.has(x.id) && !x.off)); };
 // A subject from Notion is saved once you do something with it, the same way Orbit does.
 const keptSub = (id) => { const x = subOf(id); return x?.fresh ? [['subjects', id, { n: x.n, nid: x.nid, ...(x.code ? { code: x.code } : {}), ...(x.term ? { term: x.term } : {}), t: Date.now() }]] : []; };
 
@@ -88,14 +90,16 @@ function nextUp(scope = 'all') {
   const got = C.pick(all, Date.now(), { isDue, near, random: () => 0 }), t = upcoming().find((x) => C.between(today(), x.d) <= C.SOON && got.filter((c) => x.mods.includes(c.mod)).length > got.length / 2);
   return { n: got.length, ready: due + fresh, test: t };
 }
+const Term = () => { const l = termsNow(), now = subs().term; return l.length > 1 && html`<select id="term" aria-label="Term" value=${termNow()} onChange=${(e) => { const t = e.target.value; Store.put('cometPrefs', 'main', { term: t === now ? null : t }); }}><option value="All">All terms</option>${l.map((t) => html`<option key=${t} value=${t}>${t}${t === now ? ' (now)' : ''}</option>`)}</select>`; };
 function Home() {
-  const all = within('all'), up = upcoming().filter((t) => t.mods.length), starred = all.filter((c) => c.star).length, list = subsNow(), next = nextUp(), week = all.length ? aheadNow().slice(0, 7).reduce((n, d) => n + d.n, 0) : 0;
+  const all = within('all'), up = upcoming().filter((t) => t.mods.length), starred = all.filter((c) => c.star).length, list = subs().list.filter((x) => !x.off && C.inTerm(x.term, termNow())), next = nextUp(), week = all.length ? aheadNow().slice(0, 7).reduce((n, d) => n + d.n, 0) : 0;
   return html`<div class="page" id="home"><div class="top home"><h1>Comet</h1><button class="icon" aria-label="Settings" data-snd="open" onClick=${() => go('settings')}><${Icon} n="gear" s="22"/></button><button class="icon" aria-label="Add cards" data-snd="open" onClick=${() => go('add')}><${Icon} n="plus" s="22"/></button></div>
     ${!mine().noxp && html`<${Level}/>`}
     ${all.length ? html`<div class="hero"><div><h2>${next.ready ? many(next.n, 'card') : 'Nothing due right now'}</h2><span>${next.test ? `For your ${next.test.n}` : next.ready ? 'The ones you need most' : 'You can still practice if you want'}</span></div><button class="main" data-snd="start" onClick=${() => startRound('all', 'mixed')}>Start a round</button></div>`
       : html`<div class="hero"><div><h2>Make your first cards</h2><span>From your notes, a PDF or slides, or type them yourself.</span></div><button class="main" data-snd="open" onClick=${() => go('add')}>Add cards</button></div>`}
     ${(up.length > 0 || all.length > 0) && html`<div class="tiles">${up.slice(0, 2).map((t) => html`<button class="tile" key=${t.id} data-snd="open" onClick=${() => go('t/' + t.id)}><${Icon} n="hourglass"/><span class="grow"><b>${t.n}</b><small>${modWords(t)}</small></span><b>${left(t.d)}</b></button>`)}
       ${all.length > 0 && html`<button class="tile" data-snd="open" onClick=${() => go('ahead')}><${Icon} n="bars"/><b class="grow">Next 7 days</b><b>${many(week, 'card')}</b></button><button class="tile" data-snd="open" onClick=${() => go('memory')}><${Icon} n="chart"/><b class="grow">Memory</b><b>${remember('all')}</b></button>`}</div>`}
+    <${Term}/>
     <div class="rows">${list.map((x) => html`<${Row} key=${x.id} to=${'s/' + x.id} id=${x.id} n=${subName(x.id)} end=${many(cards().filter((c) => c.sub === x.id).length, 'card')}/>`)}${starred > 0 && html`<${Row} to="modes/star" i="star" n="Starred" end=${many(starred, 'card')}/>`}</div>
     ${!list.length && html`<${FirstSubject}/>`}</div>`;
 }
