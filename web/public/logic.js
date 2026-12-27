@@ -164,7 +164,7 @@ const C = (() => {
     return { cards: out, same };
   }
   // Long notes go in parts, cut between paragraphs.
-  function chunks(text, size = 24000) {
+  function chunks(text, size = 9000) {
     const out = []; let rest = text.trim();
     while (rest.length > size) { let at = rest.lastIndexOf('\n\n', size); if (at < size / 2) at = rest.lastIndexOf('\n', size); if (at < size / 2) at = size; out.push(rest.slice(0, at)); rest = rest.slice(at).trim(); }
     if (rest) out.push(rest); return out;
