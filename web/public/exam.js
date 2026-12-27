@@ -51,7 +51,8 @@ const P = { busy: '', for: '', n: 0, of: 0, msg: '', files: [], text: '', size: 
 const ps = (p) => { Object.assign(P, p); draw(); };
 const oneLine = (c) => `[${topicName(c)}]${c.i || c.star ? ' !' : ''} ${C.plain(askOf(c)).slice(0, 160)} | ${C.plain(tellOf(c)).slice(0, 260)}`;
 const badWord = (e) => (WHYNOT[e?.why] || WHYNOT.odd).replace('Making cards from notes', 'Gemini').replace(' You can still type cards yourself.', '').replaceAll('Your notes stay here, try', 'Try').replaceAll(' Your notes stay here.', '').replace('Your notes stay here. ', '');
-const newPaper = (doc) => { const id = uid(), old = doc.k === 'cases' ? papers().filter((p) => p.k === 'cases').map((p) => ['cometPapers', p.id, null]) : []; Store.put([...old, ['cometPapers', id, { t: Date.now(), ...doc }]]); return id; };
+// Only the newest set of Situations can be open. The last 20 finished ones stay, because the refresher sheet can count them.
+const newPaper = (doc) => { const id = uid(), sets = doc.k === 'cases' ? papers().filter((p) => p.k === 'cases') : [], kept = sets.filter((p) => p.done).slice(-19), old = sets.filter((p) => !kept.includes(p)).map((p) => ['cometPapers', p.id, null]); Store.put([...old, ['cometPapers', id, { t: Date.now(), ...doc }]]); return id; };
 async function predict(t) {
   if (P.busy) return; const l = within('t:' + t.id), n = P.size, here = 'pred/' + t.id; ps({ busy: t.id, for: t.id, n: 0, of: n, msg: '' });
   try {
@@ -93,7 +94,7 @@ async function makeCases(scope, starred) {
 const U = { id: '', at: 0, sheet: false, ink: {}, seen: 0, ms: 0, pen: false, ask: false }; let inkTimer;
 const paper = (id) => { const p = Store.lists.cometPapers.get(id); return p && { id, ...p, ans: p.ans || {} }; };
 function tickTime() { const now = Date.now(); if (U.seen && !document.hidden) U.ms += Math.min(5000, now - U.seen); U.seen = now; }
-function openSheet(id) { const p = paper(id); if (!p || U.id === id) return; const first = p.qs.findIndex((_, i) => p.ans[i] === undefined); Object.assign(U, { id, at: p.done || first < 0 ? 0 : first, sheet: false, ink: { ...p.ink }, seen: Date.now(), ms: p.ms || 0, begun: Date.now(), was: p.ms || 0, ask: false }); }
+function openSheet(id) { const p = paper(id); if (!p || U.id === id) return; const first = p.qs.findIndex((_, i) => p.ans[i] === undefined); Object.assign(U, { id, at: p.done || first < 0 ? 0 : first, sheet: !!p.done, ink: { ...p.ink }, seen: Date.now(), ms: p.ms || 0, begun: Date.now(), was: p.ms || 0, ask: false }); }
 // One entry in Firestore holds 1 MB, so very long notes lose their oldest strokes.
 const inkOf = (s = '') => s.length <= 12000 ? s : s.slice(s.indexOf('M', s.length - 12000));
 const saveInk = () => { const id = U.id, i = U.at, s = U.ink[i]; clearTimeout(inkTimer); inkTimer = setTimeout(() => { if (paper(id)) Store.put('cometPapers', id, { ink: { [i]: inkOf(s) || null } }); }, 700); };
