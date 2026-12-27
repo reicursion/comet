@@ -85,7 +85,7 @@ Study a subject, a module, an exam or your starred cards in any of these. Choose
 | **Identification** | Read the meaning and type the term |
 | **True or false** | Decide if a term and its meaning belong together |
 | **Matching** | Pair terms with their meanings |
-| **Situations** | Answer up to ten new short cases, written by Gemini from your cards. Each answer is checked at once, with a why |
+| **Situations** | Answer up to ten new short cases, written by Gemini from your cards. Press <kbd>Submit</kbd> to see your score, the right answers and a why for each |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
 
