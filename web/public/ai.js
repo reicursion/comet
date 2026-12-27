@@ -21,16 +21,22 @@ async function models() {
   return AI.models = TRY.map((model) => K.getGenerativeModel(ai, { model, systemInstruction: RULES, generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'object', properties: { cards: { type: 'array', items: card } }, required: ['cards'] } } }, { timeout: 150000 }));
 }
 const LIMIT = /\b429\b|quota|resource.?exhausted|rate.?limit/i, GONE = /\b404\b|not.?found|\b50[03]\b|overloaded|unavailable/i, BLOCKED = /app.?check|recaptcha|\b40[13]\b|api-not-enabled|api key|permission/i;
-async function askGemini(parts, many) {
+const names = (got) => [...got.matchAll(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/g)].flatMap((m) => { try { return [JSON.parse(m[1])]; } catch { return []; } });
+// The answer comes in bit by bit, so on(names of the cards so far, cards expected) can show them as they arrive.
+async function askGemini(parts, many, on = () => {}) {
   const list = await models(); let last;
   for (const m of list) {
-    try { const r = await m.generateContent([...parts, { text: `Make about ${many} cards from the material above.` }]), out = JSON.parse(r.response.text()); if (!Array.isArray(out.cards)) throw { why: 'odd' }; return out.cards; } catch (e) { last = e; const t = String(e?.message || e); if (e instanceof SyntaxError || e?.why === 'odd' || (!LIMIT.test(t) && !GONE.test(t))) break; }
+    if (last) on(null);
+    try {
+      const { stream } = await m.generateContentStream([...parts, { text: `Make about ${many} cards from the material above.` }]); let got = '';
+      for await (const bit of stream) { got += bit.text(); on(names(got), many); }
+      const out = JSON.parse(got); if (!Array.isArray(out.cards)) throw { why: 'odd' }; return out.cards; } catch (e) { last = e; const t = String(e?.message || e); if (e instanceof SyntaxError || e?.why === 'odd' || (!LIMIT.test(t) && !GONE.test(t))) break; }
   }
   const t = String(last?.message || last); throw { why: last?.why || (last instanceof SyntaxError ? 'odd' : LIMIT.test(t) ? 'limit' : BLOCKED.test(t) ? 'setup' : /failed to fetch|network|load failed/i.test(t) || !navigator.onLine ? 'offline' : 'odd'), text: t.slice(0, 200) };
 }
 const base64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no({ why: 'file' }); r.readAsDataURL(file); });
 const perWords = (text) => Math.max(4, Math.min(40, Math.round(text.split(/\s+/).length / 35)));
-// Gives back the suggested cards. on(done, all) reports progress through long notes. What was made before a stop is kept.
+// Gives back the suggested cards. on(part, parts, names of that part's cards, expected) reports progress. No names means the first model was busy and the second is starting. What was made before a stop is kept.
 async function makeCards({ text, files = [] }, on = () => {}) {
   const file = files[0];
   if (!navigator.onLine) throw { why: 'offline' };
@@ -38,9 +44,9 @@ async function makeCards({ text, files = [] }, on = () => {}) {
     await load('/lib/zip.js'); let xml; try { const z = ZipKit.unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/.test(f.name) || /^ppt\/slides\/_rels\//.test(f.name) }); xml = Object.fromEntries(Object.entries(z).map(([k, v]) => [k, ZipKit.strFromU8(v)])); } catch { throw { why: 'file' }; }
     text = C.slides(xml); if (!text.trim()) throw { why: 'empty' };
   } else if (file && /\.(md|txt)$/i.test(file.name)) text = (await Promise.all(files.map(async (f) => `${f.name.replace(/\.\w+$/, '')}\n\n${await f.text()}`))).join('\n\n');
-  else if (file) { if (file.size > INLINE) throw { why: 'big' }; return { list: await askGemini([{ inlineData: { mimeType: 'application/pdf', data: await base64(file) } }], 30) }; }
+  else if (file) { if (file.size > INLINE) throw { why: 'big' }; on(0, 1, [], 1); return { list: await askGemini([{ inlineData: { mimeType: 'application/pdf', data: await base64(file) } }], 30, (l, of) => on(0, 1, l, of)) }; }
   if (!text?.trim()) throw { why: 'empty' };
   const parts = C.chunks(text), list = [];
-  for (let i = 0; i < parts.length; i++) { on(i, parts.length); try { list.push(...await askGemini([{ text: `<material>\n${parts[i]}\n</material>` }], perWords(parts[i]))); } catch (e) { if (!list.length) throw e; return { list, short: true }; } }
+  for (let i = 0; i < parts.length; i++) { on(i, parts.length, [], 1); try { list.push(...await askGemini([{ text: `<material>\n${parts[i]}\n</material>` }], perWords(parts[i]), (l, of) => on(i, parts.length, l, of))); } catch (e) { if (!list.length) throw e; return { list, short: true }; } }
   return { list };
 }

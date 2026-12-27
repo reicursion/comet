@@ -1,16 +1,24 @@
 // Adding cards: from notes or a file through Gemini, or typed by hand. Nothing is saved until you press Save.
-const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', msg: '', list: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
+const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', list: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
 const adds = (p) => { Object.assign(A, p); draw(); };
 const WHYNOT = { setup: "Making cards from notes isn't switched on yet. You can still type cards yourself.", offline: "You're offline. Your notes stay here, try again when you're back online.", limit: "Today's free turns with Gemini look used up, or it's very busy. Your notes stay here. Try again in a few minutes, or tomorrow.", big: 'That PDF is over 14 MB. Split it, or save it smaller, then try again.', empty: "There's no text to read in that. If the slides are pictures, save them as a PDF first.", file: "That file couldn't be opened. Use a PDF, a .pptx, or a text file.", odd: "Gemini's answer didn't come through properly. Please try again." };
 // One PDF or PowerPoint at a time, or as many notes as you like.
 function pickFiles(l) { const notes = l.every((f) => /\.(md|txt)$/i.test(f.name)); adds(notes || (l.length === 1 && /\.(pdf|pptx)$/i.test(l[0].name)) ? { files: l, msg: '' } : { files: [], msg: l.length > 1 ? 'Pick one PDF or PowerPoint at a time, or several notes.' : WHYNOT.file }); }
 async function make() {
-  if (A.wait) return; const from = A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ wait: 'Reading…', msg: '' });
+  if (A.wait) return; document.getElementById('main')?.scrollTo(0, 0); const from = A.way === 'file' ? { files: A.files } : { text: A.text }; adds({ wait: 'Reading…', bar: 0.02, msg: '' });
+  // The bar and the list follow the cards as they arrive. While Gemini is still reading, the bar creeps through the first quarter of each part. It never goes back.
+  let part = -1, parts = 1, slow = 0, shown = 0; const move = (x) => adds({ bar: Math.max(A.bar, Math.min(0.97, (Math.max(0, part) + x) / parts)) }), say = (...l) => adds({ log: [...A.log, ...l] }), creep = setInterval(() => { slow += (0.25 - slow) * 0.05; move(slow); }, 500);
+  adds({ log: [`Opening ${A.way === 'file' ? A.files.map((f) => f.name).join(', ') : 'your notes'}`] });
   try {
-    const { list, short } = await makeCards(from, (i, n) => adds({ wait: n > 1 ? `Reading part ${i + 1} of ${n}…` : 'Making cards…' })), out = C.clean(list, A.mod && deck(A.mod) ? Object.values(deck(A.mod).cards) : []);
+    const { list, short } = await makeCards(from, (i, n, got, of) => {
+      if (!got) { shown = 0; return say('Gemini is busy, trying its other model'); }
+      if (i !== part) { part = i; parts = n; slow = shown = 0; say(n > 1 ? `Gemini is reading part ${i + 1} of ${n}` : 'Gemini is reading'); }
+      if (got.length > shown) { say(...got.slice(shown).map((t) => ({ t }))); shown = got.length; const all = A.log.filter((x) => x.t).length; adds({ wait: `${many(all, 'card')} so far` }); }
+      move(got.length ? 0.25 + 0.75 * Math.min(1, got.length / of) : slow);
+    }), out = C.clean(list, A.mod && deck(A.mod) ? Object.values(deck(A.mod).cards) : []);
     if (!out.cards.length) return adds({ wait: '', msg: out.same ? 'Every card it found is already in this module.' : "It didn't find anything to make cards from." });
-    play('make'); adds({ wait: '', list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); document.getElementById('main')?.scrollTo(0, 0);
-  } catch (e) { play('almost'); adds({ wait: '', msg: WHYNOT[e?.why] || WHYNOT.odd }); }
+    play('make'); adds({ wait: '', list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); if (S.path.startsWith('add')) document.getElementById('main')?.scrollTo(0, 0); else toast('Your new cards are ready to check. Press + to see them.');
+  } catch (e) { play('almost'); adds({ wait: '', msg: WHYNOT[e?.why] || WHYNOT.odd }); } finally { clearInterval(creep); }
 }
 const room = (mod) => FULL - Object.keys(deck(mod)?.cards || {}).length;
 // Cards keep the order they were made in: their ids sort by time.
@@ -45,15 +53,21 @@ function Where() {
   return html`<div class="fields"><label class="stack"><b>Subject</b><select id="add-sub" value=${A.sub} onChange=${(e) => { setFresh(false); adds({ sub: e.target.value, mod: decksOf(e.target.value).at(-1)?.id || '', msg: '' }); }}><option value="" disabled>Pick a subject</option>${list.map((x) => html`<option value=${x.id}>${subName(x.id)}</option>`)}</select></label>
     ${A.sub && (typing ? html`<div class="stack"><label for="add-mod-n"><b>New module</b></label><div class="with"><input id="add-mod-n" autocomplete="off" placeholder="4. Mood disorders" value=${n} onInput=${(e) => setN(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}/><button type="button" class="line" data-snd="none" onClick=${add}>Add</button></div></div>` : html`<label class="stack"><b>Module</b><select id="add-mod" value=${A.mod} onChange=${(e) => { if (e.target.value === '+') setFresh(true); else adds({ mod: e.target.value, msg: '' }); }}><option value="" disabled>Pick a module</option>${mods.map((d) => html`<option value=${d.id}>${d.n}</option>`)}<option value="+">New module…</option></select></label>`)}</div>`;
 }
+// What is happening right now, line by line, like a terminal. It stays at the newest line.
+function Live() {
+  const ref = useRef(); useEffect(() => { ref.current.scrollTop = ref.current.scrollHeight; }, [A.log.length]);
+  return html`<div class="live" ref=${ref} role="log" aria-live="off" aria-label="What Gemini is doing" tabindex="0">${A.log.map((x, i) => html`<div key=${i} class=${x.t ? 'new' : ''}>${x.t || x}</div>`)}<div class="cursor" aria-hidden="true"></div></div>`;
+}
 function Add({ mod }) {
   useEffect(() => { const d = mod && deck(mod); if (d) adds({ mod, sub: d.sub }); else if (!deck(A.mod)) { const l = subsNow(); adds({ mod: '', sub: l.some((x) => x.id === A.sub) ? A.sub : l.length === 1 ? l[0].id : '' }); } }, [mod]);
   if (A.list) return html`<${Check}/>`; if (!subsNow().length) return html`<div class="page"><${Top} t="Add cards"/><${FirstSubject}/></div>`;
-  const ready = A.mod && !A.wait && (A.way === 'file' ? A.files.length : A.text.trim().length > 20);
+  if (A.wait) return html`<div class="page"><${Top} t="Making cards"/><div class="making"><div class="between"><b role="status">${A.wait}</b><b>${Math.round(A.bar * 100)}%</b></div><div class="bar" role="progressbar" aria-label="Making cards" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(A.bar * 100)}><i style=${`width:${A.bar * 100}%`}></i></div><${Live}/><small>You can look around Comet while this runs. Keep it open.</small></div></div>`;
+  const ready = A.mod && (A.way === 'file' ? A.files.length : A.text.trim().length > 20);
   return html`<div class="page"><${Top} t="Add cards"/><${Where}/><div class="pick" style="--n:3" role="group" aria-label="How">${[['notes', 'Notes'], ['file', 'File'], ['type', 'Type']].map(([k, n]) => html`<button aria-pressed=${A.way === k} onClick=${() => adds({ way: k, msg: '' })}>${n}</button>`)}</div>
     ${A.way === 'notes' && html`<div class="stack"><label for="notes"><b>Paste your notes, the way you wrote them</b></label><textarea id="notes" rows="11" value=${A.text} onInput=${(e) => adds({ text: e.target.value })}></textarea></div>`}
     ${A.way === 'file' && html`<div class="stack"><label class="drop file"><${Icon} n="spread" s="26"/><b>${A.files.length > 1 ? many(A.files.length, 'note') : A.files.length ? A.files[0].name : 'Choose a file'}</b><small>PDF, PowerPoint (.pptx) or Obsidian notes (.md)</small><input id="file" type="file" multiple accept=".pdf,.pptx,.md,.txt,application/pdf" onChange=${(e) => { const l = [...e.target.files]; e.target.value = ''; if (l.length) pickFiles(l); }}/></label></div>`}
     ${A.way === 'type' ? html`<form class="stack" onSubmit=${(e) => { e.preventDefault(); saveTyped(); }}><label for="card-t"><b>Term or answer</b></label><input id="card-t" autocomplete="off" value=${A.t} onInput=${(e) => adds({ t: e.target.value })}/><label for="card-m"><b>Meaning or question</b></label><textarea id="card-m" rows="3" value=${A.m} onInput=${(e) => adds({ m: e.target.value })}></textarea><${PicPick} img=${A.pic} ps=${A.ps} on=${(p) => adds('img' in p ? { pic: p.img } : p)}/>${A.msg && html`<p role="alert">${A.msg}</p>`}<button class="main" data-snd="none" disabled=${!A.mod}>Save card</button></form>`
-      : html`${A.msg && html`<p role="alert">${A.msg}</p>`}<div class="foot"><button class="main" data-snd="start" disabled=${!ready} onClick=${make}>${A.wait || 'Make cards'}</button><small>Your ${A.way === 'file' ? 'file goes' : 'notes go'} to Google's Gemini on its free plan, and Google may use what is sent. Only class material, nothing personal.</small></div>`}</div>`;
+      : html`${A.msg && html`<p role="alert">${A.msg}</p>`}<div class="foot"><button class="main" data-snd="start" disabled=${!ready} onClick=${make}>Make cards</button><small>Your ${A.way === 'file' ? 'file goes' : 'notes go'} to Google's Gemini on its free plan, and Google may use what is sent. Only class material, nothing personal.</small></div>`}</div>`;
 }
 function Check() {
   const n = A.list.filter((c) => c.on).length, edit = (k, p) => adds({ list: A.list.map((c) => c.k === k ? { ...c, ...p } : c) });
