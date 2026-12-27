@@ -53,10 +53,10 @@ const C = (() => {
   function pick(cards, at, { isDue, near = () => null, size = ROUND, random = Math.random }) {
     const lift = (c) => { const n = near(c); return n === null || n > SOON ? 0 : 0.6 * (1 - n / (SOON + 1)); };
     const scored = cards.map((c) => ({ c, fresh: !c.r, p: (!c.r ? 1.5 : isDue(c) ? 2 + 1 - recall(c, at) : 1 - recall(c, at)) + lift(c) + random() * 0.01 })).sort((a, b) => b.p - a.p);
-    const out = [], later = []; let fresh = 0;
-    for (const x of scored) { if (out.length === size) break; if (x.fresh && fresh >= size / 2) later.push(x); else { out.push(x); if (x.fresh) fresh++; } }
-    while (out.length < size && later.length) out.push(later.shift()); // nothing else to study, so more new ones
-    // Cards that aren't due yet only fill a round when there is nothing new left either.
+    const out = [], later = [], rest = []; let fresh = 0;
+    for (const x of scored) { if (out.length === size) break; if (!x.fresh && !isDue(x.c)) rest.push(x); else if (x.fresh && fresh >= size / 2) later.push(x); else { out.push(x); if (x.fresh) fresh++; } }
+    while (out.length < size && later.length) out.push(later.shift()); // nothing else is ready, so more new ones
+    while (out.length < size && rest.length) out.push(rest.shift()); // cards that aren't due yet only fill a round when there is nothing new left either
     return shuffle(out.map((x) => x.c), random);
   }
   function shuffle(list, random = Math.random) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -89,10 +89,22 @@ const C = (() => {
     return { now: without[0], without, with: withit, known: known.length, fresh: cards.length - known.length };
   }
 
+  // Formatting marks on a card's text (drawn by rich.js). plain() is the text without them.
+  const TOKEN = /(==[^=\n]+==|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*)/, LINE = /^\s*(?:([-•*])|(\d{1,2})[.)])\s+(.*)$/;
+  const lines = (s) => String(s ?? '').split(/\n/).filter((x) => x.trim()).map((x) => { const m = LINE.exec(x); return m ? { k: m[1] ? 'ul' : 'ol', t: m[3].trim() } : { k: 'p', t: x.trim() }; });
+  const bare = (s) => { let t = String(s ?? ''), was; do { was = t; t = t.replace(/==([^=\n]+)==/g, '$1').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\*([^*\s][^*\n]*)\*/g, '$1'); } while (t !== was); return t; };
+  const plain = (s) => lines(s).map((x) => bare(x.t)).join('; '), items = (s) => { const l = lines(s).filter((x) => x.k !== 'p').map((x) => x.t); return l.length > 1 ? l : []; };
+  // Puts a highlight on the nth place these words appear, or takes off the one they are in.
+  function mark(raw, words, nth = 0) {
+    let at = -1; for (let i = 0; i <= nth; i++) { at = raw.indexOf(words, at + 1); if (at < 0) return null; }
+    if ((raw.slice(0, at).split('==').length - 1) % 2) { const a = raw.lastIndexOf('==', at - 1), b = raw.indexOf('==', at); return raw.slice(0, a) + raw.slice(a + 2, b) + raw.slice(b + 2); }
+    return raw.slice(0, at) + '==' + words + '==' + raw.slice(at + words.length);
+  }
+
   // Typed answers. Capitals, accents, punctuation and small typos don't count. A different real term does, and so do pairs like hyper and hypo.
   const norm = (s) => String(s).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(?:the|an?) (?=.)/, '');
   function answers(t) {
-    const out = new Set([norm(t)]), bare = String(t).replace(/\([^)]*\)/g, ' ');
+    t = plain(t); const out = new Set([norm(t)]), bare = String(t).replace(/\([^)]*\)/g, ' ');
     out.add(norm(bare)); for (const m of String(t).matchAll(/\(([^)]{2,})\)/g)) out.add(norm(m[1]));
     if (/ \/ | or |;/i.test(bare)) bare.split(/ \/ | or |;/i).forEach((x) => out.add(norm(x)));
     out.delete(''); return [...out];
@@ -120,29 +132,43 @@ const C = (() => {
 
   // The sentence with its term taken out, for fill in the blank.
   function blank(c) {
-    if (!c.cz || !c.t) return null; const at = c.cz.toLowerCase().indexOf(c.t.toLowerCase());
-    return at < 0 ? null : [c.cz.slice(0, at), c.cz.slice(at + c.t.length)];
+    if (!c.cz || !c.t) return null; const t = plain(c.t), cz = plain(c.cz), at = cz.toLowerCase().indexOf(t.toLowerCase());
+    return at < 0 ? null : [cz.slice(0, at), cz.slice(at + t.length)];
   }
-  const typable = (c) => c.t.length <= 40 && c.t.split(/\s+/).length <= 5;
+  const short = (s) => { const t = plain(s); return t.length <= 40 && t.split(/\s+/).length <= 5; }, typable = (c) => !items(c.t).length && short(c.t);
+  // What to type in the blanks: the highlighted words on the answer side, or the term in its sentence. At most four at a time.
+  function gaps(c, random = Math.random) {
+    const side = c.q ? 't' : 'm', l = [...String(c[side]).matchAll(/==([^=\n]+)==/g)].map((m, n) => ({ n, w: bare(m[1]) })).filter((x) => short(x.w) && norm(x.w));
+    if (l.length) return { side, asks: (l.length > 4 ? shuffle(l, random).slice(0, 4) : l).sort((a, b) => a.n - b.n) }; return blank(c) && typable(c) ? { side: 'cz', asks: [{ n: 0, w: plain(c.t) }] } : null;
+  }
   // Other answers from nearby cards, never one that means the same.
   function wrongs(c, pool, n, random) {
-    const seen = new Set(answers(c.t)), out = [], take = (l) => shuffle(l, random).forEach((x) => { const k = norm(x.t); if (out.length < n && !seen.has(k)) { seen.add(k); out.push(x.t); } });
+    const seen = new Set(answers(c.t)), out = []; pool = pool.filter((x) => !items(x.t).length && plain(x.t).length <= LONG); (c.w || []).forEach((w) => { const k = norm(w); if (k && !seen.has(k) && out.length < n) { seen.add(k); out.push(w); } }); const take = (l) => shuffle(l, random).forEach((x) => { const k = norm(x.t); if (out.length < n && !seen.has(k)) { seen.add(k); out.push(x.t); } });
     take(pool.filter((x) => x.mod === c.mod && !x.q === !c.q)); take(pool.filter((x) => !x.q === !c.q)); take(pool); return out;
   }
   // What a mode needs from a card. If a card can't do it, it becomes a flashcard or a typed question instead.
   function can(mode, c, pool) {
-    if (mode === 'quiz') return wrongs(c, pool, 2, () => 0).length >= 2; if (mode === 'tf') return wrongs(c, pool, 1, () => 0).length >= 1;
-    if (mode === 'fill') return !!blank(c); return true;
+    if (mode === 'quiz' || mode === 'tf') { const n = mode === 'quiz' ? 2 : 1; return !items(c.t).length && plain(c.t).length <= LONG && wrongs(c, pool, n, () => 0).length >= n; }
+    if (mode === 'pick') return !!c.q && items(c.t).length > 1 && strays(c, pool, 1, () => 0).length > 0; if (mode === 'fill') return !!gaps(c, () => 0); if (mode === 'ident') return typable(c);
+    if (mode === 'match') return !items(c.t).length && !items(c.m).length && plain(c.t).length <= 60 && plain(c.m).length <= 160; return true;
+  }
+  const LONG = 160; // letters an answer can have and still be a choice
+  // Wrong choices for a list: the ones written for it, then things from other lists, then short answers.
+  function strays(c, pool, n, random) {
+    const seen = new Set(items(c.t).map(norm)), out = [], take = (l) => l.forEach((x) => { const k = norm(x); if (k && out.length < n && !seen.has(k)) { seen.add(k); out.push(x); } }), near = [...pool].sort((a, b) => (b.mod === c.mod) - (a.mod === c.mod));
+    take(c.w || []); take(near.filter((x) => x.id !== c.id && x.q).flatMap((x) => shuffle(items(x.t), random))); take(shuffle(near.filter((x) => x.mod === c.mod && typable(x)), random).map((x) => x.t)); return out;
   }
   // Mixed rounds start by recognizing. Once a card holds, the answer is typed.
   function mixed(c, pool, random = Math.random) {
-    const early = !c.r || c.s < 4, order = early ? shuffle(['quiz', 'tf'], random).concat('cards') : c.s < 12 ? shuffle(['quiz', 'cards', 'fill'], random) : typable(c) ? shuffle(['fill', 'ident'], random).concat('ident') : ['cards'];
-    return order.find((m) => (m !== 'fill' && m !== 'ident' || typable(c)) && can(m, c, pool)) || 'cards';
+    const early = !c.r || c.s < 4, order = c.q && items(c.t).length ? early ? ['pick', 'cards'] : shuffle(['pick', 'fill', 'cards'], random) : !typable(c) ? early ? shuffle(['quiz', 'tf'], random).concat('cards') : shuffle(['quiz', 'fill', 'cards'], random) : early ? shuffle(['quiz', 'tf'], random).concat('cards') : c.s < 12 ? shuffle(['quiz', 'cards', 'fill'], random) : typable(c) ? shuffle(['fill', 'ident'], random).concat('ident') : ['cards'];
+    return order.find((m) => can(m, c, pool)) || 'cards';
   }
   function question(c, mode, pool, random = Math.random) {
-    let m = mode === 'mixed' ? mixed(c, pool, random) : mode; if (!can(m, c, pool)) m = m === 'fill' ? 'ident' : 'cards';
+    let m = mode === 'mixed' ? mixed(c, pool, random) : mode; if (!can(m, c, pool)) m = m === 'fill' && typable(c) ? 'ident' : 'cards';
     if (m === 'quiz') return { mode: m, opts: shuffle([c.t, ...wrongs(c, pool, 3, random)], random) };
     if (m === 'tf') { const yes = random() < 0.5; return { mode: m, yes, claim: yes ? c.t : wrongs(c, pool, 1, random)[0] }; }
+    if (m === 'pick') { const l = items(c.t); return { mode: m, opts: shuffle([...l, ...strays(c, pool, Math.max(2, Math.min(4, l.length)), random)], random), of: l.length, got: [], bad: [] }; }
+    if (m === 'fill') return { mode: m, ...gaps(c, random), k: 0, hits: [] };
     return { mode: m };
   }
 
@@ -173,9 +199,14 @@ const C = (() => {
     const by = new Map(); log.forEach((x) => by.set(x.sub, (by.get(x.sub) || 0) + x.ms)); let s = start;
     return [...by].map(([sub, ms]) => { const x = { sub, s, e: s + Math.round(ms) }; s = x.e; return x; }).filter((x) => x.e - x.s >= 5000);
   }
+  // When cards like these would come back, in days from now, if each review goes well.
+  function comeback(cards, now, dayOf, n = 4) {
+    const l = cards.filter((c) => c.r).sort((a, b) => a.s - b.s); if (!l.length) return null; const c = { ...l[l.length >> 1] }, out = [];
+    for (let i = 0; i < n; i++) { out.push(Math.max(1, between(dayOf(now), dayOf(c.due)))); Object.assign(c, review(c, 3, c.due)); } return out;
+  }
   // Suggested cards, cleaned, without repeats of each other or of what the module already has.
   function clean(list, have = []) {
-    const seen = new Set(have.map((c) => norm(c.t) + '|' + (c.q ? norm(c.m) : ''))), cut = (s, n) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', out = []; let same = 0;
+    const seen = new Set(have.map((c) => norm(c.t) + '|' + (c.q ? norm(c.m) : ''))), cut = (s, n) => typeof s === 'string' ? s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, n) : '', out = []; let same = 0;
     (Array.isArray(list) ? list : []).forEach((x) => {
       const c = { t: cut(x?.answer, 200), m: cut(x?.prompt, 600), cz: cut(x?.sentence, 400), q: x?.kind === 'question' }; if (!norm(c.t) || !norm(c.m)) return;
       const k = norm(c.t) + '|' + (c.q ? norm(c.m) : ''); if (seen.has(k)) { same++; return; } seen.add(k);
@@ -198,6 +229,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { past, times, numbered, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;

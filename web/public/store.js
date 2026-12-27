@@ -16,15 +16,18 @@
   const show = (col, id, f) => { if (Store.lists[col]) { const m = new Map(Store.lists[col]), v = f(m.get(id)); v ? m.set(id, v) : m.delete(id); Store.lists[col] = m; } else if (Store.docs[col + '/' + id]) Store.docs[col + '/' + id] = f(Store.docs[col + '/' + id]) || {}; };
 
   // Several changes that belong together are saved together: [[col, id, patch], ...], where patch null removes the entry.
+  // Answers can be saved faster than Firebase repeats them back, so what is on the screen isn't replaced by an older copy while a save is on its way.
+  const saving = {}, held = {}, settle = (c) => { if (!--saving[c] && held[c]) { const f = held[c]; held[c] = null; f(); } };
   function put(...args) {
     const list = Array.isArray(args[0]) ? args[0] : [args]; list.forEach(([col, id, p]) => show(col, id, (old) => p && merge(old, p)));
-    write(() => { const b = db.batch(); list.forEach(([col, id, p]) => { const at = base.collection(col).doc(id); p ? b.set(at, wire(p), { merge: true }) : b.delete(at); }); return b.commit(); }); changed();
+    write(() => { const b = db.batch(); list.forEach(([col, id, p]) => { const at = base.collection(col).doc(id); p ? b.set(at, wire(p), { merge: true }) : b.delete(at); }); return b.commit(); }, [...new Set(list.map((x) => x[0]))]); changed();
   }
   function remove(col, id) { put(col, id, null); }
-  function write(go) {
-    pending++; go().then(() => { pending--; if (!failed.length) Store.error = null; changed(); }, (e) => { pending--; failed.push(go); Store.error = e?.code === 'resource-exhausted' ? 'full' : 'unsaved'; changed(); });
+  function write(go, cols = []) {
+    pending++; cols.forEach((c) => { saving[c] = (saving[c] || 0) + 1; }); const over = () => { pending--; cols.forEach(settle); };
+    go().then(() => { over(); if (!failed.length) Store.error = null; changed(); }, (e) => { over(); failed.push(go); Store.error = e?.code === 'resource-exhausted' ? 'full' : 'unsaved'; changed(); });
   }
-  function retry() { const again = failed.splice(0); Store.error = null; again.forEach(write); changed(); }
+  function retry() { const again = failed.splice(0); Store.error = null; again.forEach((go) => write(go)); changed(); }
 
   // Pictures are fetched only when a card shows one, and from this device when it is already here.
   async function pic(id) {
@@ -50,7 +53,7 @@
     const waiting = new Set([...LISTS, ...DOCS]), slow = setTimeout(() => { Store.slow = true; changed(); }, 10000);
     const here = (k) => { waiting.delete(k); if (!waiting.size && Store.state === 'opening') { clearTimeout(slow); Store.slow = false; Store.state = 'ready'; } changed(); };
     const lost = () => { clearTimeout(slow); if (auth.currentUser) Store.state = 'lost'; changed(); };
-    LISTS.forEach((c) => stops.push(base.collection(c).onSnapshot((s) => { Store.lists[c] = new Map(s.docs.map((d) => [d.id, d.data()])); here(c); }, lost)));
+    LISTS.forEach((c) => stops.push(base.collection(c).onSnapshot((s) => { const take = () => { Store.lists[c] = new Map(s.docs.map((d) => [d.id, d.data()])); here(c); }; if (saving[c] && Store.state === 'ready') held[c] = take; else { held[c] = null; take(); } }, lost)));
     DOCS.forEach((k) => stops.push(base.collection(k.split('/')[0]).doc(k.split('/')[1]).onSnapshot((s) => { Store.docs[k] = s.data() || {}; here(k); }, lost)));
     changed();
   }
