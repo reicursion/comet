@@ -1,0 +1,171 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T11:50:00Z"
+ },
+ "title": "Comet screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home",
+   "is_interactive": true
+  },
+  "Subject.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Subject",
+   "is_interactive": true
+  },
+  "Exam.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Quiz or exam",
+   "is_interactive": true
+  },
+  "Memory.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Memory",
+   "is_interactive": true
+  },
+  "Ahead.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Cards ahead",
+   "is_interactive": true
+  },
+  "Deck.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Module",
+   "is_interactive": true
+  },
+  "Add.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Add cards",
+   "is_interactive": true
+  },
+  "Modes.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Modes",
+   "is_interactive": true
+  },
+  "Cards.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Flashcards",
+   "is_interactive": true
+  },
+  "Picture.dc.html": {
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Card with a picture",
+   "is_interactive": true
+  },
+  "Quiz.dc.html": {
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Multiple choice",
+   "is_interactive": true
+  },
+  "Fill.dc.html": {
+   "x": 1880,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Fill in the blank",
+   "is_interactive": true
+  },
+  "Ident.dc.html": {
+   "x": 2350,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Identification",
+   "is_interactive": true
+  },
+  "TF.dc.html": {
+   "x": 2820,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "True or false",
+   "is_interactive": true
+  },
+  "Match.dc.html": {
+   "x": 3290,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Matching",
+   "is_interactive": true
+  },
+  "Done.dc.html": {
+   "x": 3760,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Round done",
+   "is_interactive": true
+  },
+  "Laptop.dc.html": {
+   "x": 0,
+   "y": 1928,
+   "w": 1280,
+   "h": 760,
+   "title": "On a laptop",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Subject.dc.html",
+  "Exam.dc.html",
+  "Memory.dc.html",
+  "Ahead.dc.html",
+  "Deck.dc.html",
+  "Add.dc.html",
+  "Modes.dc.html",
+  "Cards.dc.html",
+  "Picture.dc.html",
+  "Quiz.dc.html",
+  "Fill.dc.html",
+  "Ident.dc.html",
+  "TF.dc.html",
+  "Match.dc.html",
+  "Done.dc.html",
+  "Laptop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
