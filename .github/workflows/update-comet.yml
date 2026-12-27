@@ -1,0 +1,23 @@
+name: Update Comet
+on:
+  workflow_dispatch: # also on every change to web/, once the web address exists
+permissions:
+  contents: read
+  id-token: write # lets Firebase check that this really is this repository, so no key is saved anywhere
+concurrency:
+  group: update-comet
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: tests/quick.sh
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/58837785062/locations/global/workloadIdentityPools/github/providers/comet
+          service_account: github-comet@orbit-94510.iam.gserviceaccount.com
+      - run: web/deploy.sh orbit-94510 hello-comet
