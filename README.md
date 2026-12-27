@@ -148,6 +148,7 @@ Open a quiz or exam. The top always has today's part, and one button to start it
 - **Quick drills** are 5 questions on your weakest topics.
 - **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. When the time is up, you can still finish.
 - **Likely topics** come with a reason, such as being in the old quiz. They're a guess, never certain.
+- **Refresher sheet** has the ones you get wrong most often, from your rounds and practice tests, with the answer and why. Press <kbd>Print or save as PDF</kbd>, or <kbd>Save for Obsidian</kbd> for a note where each answer stays folded until you open it.
 - **Your score** shows after your first practice test, as an estimate. You can change the goal, and see how you did by topic.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/sheet-dark.webp"><img src="docs/readme/sheet-light.webp" width="620" alt="A practice question beside an answer sheet with shaded circles, with sample questions"></picture></p>
