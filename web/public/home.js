@@ -1,6 +1,6 @@
 // The four tabs, a subject and a module.
 const TABS = [['', 'Home', 'home', 'pink'], ['subjects', 'Subjects', 'folder', 'blue'], ['exams', 'Exams', 'hourglass', 'orange'], ['memory', 'Stats', 'chart', 'teal']];
-const tabNow = () => { const k = S.path.split('/')[0]; return ['subjects', 's', 'm', 'mm', 'mp', 'mc', 'arch'].includes(k) ? 'subjects' : ['exams', 't'].includes(k) ? 'exams' : ['memory', 'ahead'].includes(k) ? 'memory' : ['', 'recent'].includes(k) ? '' : null; };
+const tabNow = () => { const k = S.path.split('/')[0]; return ['subjects', 's', 'm', 'mm', 'mp', 'mc', 'arch'].includes(k) ? 'subjects' : ['exams', 't', 'plan', 'pred', 'timed'].includes(k) ? 'exams' : ['memory', 'ahead'].includes(k) ? 'memory' : ['', 'recent'].includes(k) ? '' : null; };
 const TabList = () => TABS.map(([k, n, i, c]) => html`<button key=${n} aria-current=${tabNow() === k ? 'page' : null} style=${`--c:var(--${c})`} data-snd="open" onClick=${() => go(k)}><span><${Icon} n=${i} s="22"/></span>${n}</button>`);
 const Tabs = () => html`<nav class="tabs" aria-label="Main">${TabList()}</nav>`;
 const Side = () => html`<nav class="side" aria-label="Main"><b>Comet</b>${TabList()}<button class="main" data-snd="open" onClick=${() => go('add')}><${Icon} n="plus"/>Add cards</button><button class="quiet" data-snd="open" onClick=${() => go('settings')}><${Icon} n="gear" c="purple"/>Settings</button>${!mine().noxp && html`<${Level}/>`}</nav>`;
@@ -91,13 +91,4 @@ function Kept({ list }) {
   return html`<div><span class="huge">${pc(v.now)}</span> <span class="dimmed">remembered now</span></div>
     <svg class="plot" viewBox="0 0 350 196" role="img" aria-label=${`You'd likely remember ${pc(v.now)} now. Without your reviews it would be ${pc(v.without)}.`}>${[1, (1 + lo) / 2, lo].map((r) => html`<g><path class="grid" d=${`M44 ${Y(r)}H332`}/><text x="36" y=${Y(r) + 4} text-anchor="end">${pc(r)}</text></g>`)}<path class="grid now" d=${`M${X(now)} 12V170`}/><path class="fade" d=${line(v.not)}/><path class="keep" d=${line(v.real)}/>${v.marks.map((x) => html`<circle class="k" cx=${X(x.t)} cy=${Y(x.r)} r="4"/>`)}<text x="44" y="190">${DAYTEXT(dayOf(v.from))}</text><text x=${X(now)} y="190" text-anchor="middle">Today</text><text x="332" y="190" text-anchor="end">${DAYTEXT(dayOf(v.to))}</text></svg>
     <div class="legend"><span><i></i>You reviewed</span><span><i class="dash"></i>If you hadn't</span></div><small>An estimate. It fills in as you study, starting from this update.</small>`;
-}
-function Exam({ id }) {
-  const t = test(id); if (!t) return html`<div class="page"><${Top} t="Exam"/><p>This one was deleted.</p></div>`;
-  const list = decksOf(t.sub), scope = 't:' + id, n = within(scope).length, tick = (m) => Store.put('cometTests', id, { mods: t.mods.includes(m) ? t.mods.filter((x) => x !== m) : [...t.mods, m] });
-  return html`<div class="page"><${Top} t=${t.n} id=${t.sub} sub=${subName(t.sub)}><button class="icon" aria-label="Change this" data-snd="open" onClick=${() => set({ dialog: { k: 'test', id, sub: t.sub, n: t.n, d: t.d, cd: t.live ? t.cd : '', mods: t.mods } })}><${Icon} n="pencil" c="purple"/></button><//>
-    <div class="tile still" style="--c:var(--orange)"><${Icon} n="hourglass"/><span class="grow"><b>${say(t.d)}</b>${t.live && html`<small>Date from Orbit</small>`}</span><b>${t.d < today() ? 'Done' : left(t.d)}</b></div>
-    ${n > 0 && html`<button class="tile" style="--c:var(--teal)" data-snd="open" onClick=${() => go('memory/' + scope)}><${Icon} n="chart"/><b class="grow">Memory</b><b>${remember(scope)}</b><${Icon} n="right" s="16"/></button>`}
-    <section><h2>What does it cover?</h2>${list.length ? html`<div class="rows">${list.map((d) => html`<label class="check" key=${d.id}><input type="checkbox" checked=${t.mods.includes(d.id)} onChange=${() => tick(d.id)}/><span class="grow">${part(d).no ? html`<b class="no">${part(d).no}</b> ` : ''}${part(d).n}</span><small>${Object.keys(d.cards).length}</small></label>`)}</div>` : html`<p>Add modules to ${subName(t.sub)} first.</p>`}</section>
-    <div class="foot"><small>${many(n, 'card')} for this one</small><${Study} scope=${scope} n=${n}/></div></div>`;
 }

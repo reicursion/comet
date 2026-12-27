@@ -210,6 +210,32 @@ const C = (() => {
     topics.forEach((t) => { const n = plain(String(t?.name || '')).slice(0, 60).trim(); (Array.isArray(t?.cards) ? t.cards : []).forEach((i) => { const c = l[i - 1]; if (n && left.delete(c)) by.set(n, [...(by.get(n) || []), c]); }); });
     if (!by.size || left.size > l.length / 2) return null; if (left.size) by.set('More', [...(by.get('More') || []), ...left]); return [...by];
   }
+  // Practice questions from Gemini, checked. The choices are mixed here, so the right one has no favorite letter.
+  function questions(list, random = Math.random) {
+    const one = (s, n) => typeof s === 'string' ? plain(s.replace(/\s+/g, ' ')).trim().slice(0, n) : '', seen = new Set();
+    return list.flatMap((x) => {
+      const q = one(x?.question, 1200), right = one(x?.right, 300), y = one(x?.why, 600), p = one(x?.topic, 60); if (!q || !right || seen.has(norm(q))) return []; const more = { ...(y ? { y } : {}), ...(p ? { p } : {}) };
+      if (x.kind === 'identification') { if (right.length > 60) return []; seen.add(norm(q)); return [{ k: 'id', q, a: right, ...more }]; }
+      const has = new Set([norm(right)]), wrong = (Array.isArray(x.wrong) ? x.wrong : []).map((s) => one(s, 300)).filter((s) => norm(s) && !has.has(norm(s)) && has.add(norm(s))).slice(0, 3); if (wrong.length < 2) return [];
+      seen.add(norm(q)); const o = shuffle([right, ...wrong], random); return [{ k: x.kind === 'concept' ? 'concept' : 'case', q, o, a: o.indexOf(right), ...more }];
+    });
+  }
+  const likely = (list) => { const seen = new Set(); return list.filter((x) => typeof x?.topic === 'string' && x.chance > 0 && !x.question && norm(x.topic) && !seen.has(norm(x.topic)) && seen.add(norm(x.topic))).slice(0, 8).map((x) => ({ n: plain(x.topic).slice(0, 60), s: Math.max(1, Math.min(3, Math.round(x.chance))), w: plain(String(x.reason || '')).slice(0, 160) })).sort((a, b) => b.s - a.s); };
+  const graded = (q, a) => a === undefined || a === '' ? false : q.o ? a === q.a : judge(a, q.a);
+  // The last three tests, the newest counting most.
+  const estimate = (l) => { const x = l.slice(-3).map((p, i, all) => [p.ok / p.qs.length, i + 1 + (3 - all.length)]); return Math.round(x.reduce((n, [v, w]) => n + v * w, 0) / x.reduce((n, y) => n + y[1], 0) * 100); };
+  // Spreads the cards never studied over the days left, the likeliest topics first. The day before is light, and with four days or more there is a predicted exam before it.
+  // It starts from what is true now, so a missed day only makes the others a little fuller. done is how many new ones were already studied today.
+  function plan(topics, days, done = 0) {
+    if (days < 1) return [{ k: 'rest' }]; const learn = days === 1 ? 1 : days < 4 ? days - 1 : days - 2, wait = topics.filter((t) => t.left > 0).map((t) => ({ t, left: t.left })), all = wait.reduce((n, x) => n + x.left, 0), per = Math.max(5, Math.ceil((all + done) / learn)), out = [];
+    for (let i = 0; i < days; i++) {
+      if (i === days - 1 && days > 1) { out.push({ k: 'rest' }); continue; } if (days >= 4 && i === days - 2) { out.push({ k: 'mock' }); continue; }
+      let room = per - (i ? 0 : done); if (room <= 0 && !i) { out.push({ k: 'review', over: true }); continue; } const items = [];
+      while (room > 0 && wait.length) { const x = wait[0], n = Math.min(room, x.left); items.push({ n: x.t.n, scope: x.t.scope, w: x.t.w, count: n }); x.left -= n; room -= n; if (!x.left) wait.shift(); }
+      out.push(items.length ? { k: 'learn', items, n: items.reduce((a, x) => a + x.count, 0) } : { k: 'review', ...(!i && done && !all ? { over: true } : {}) });
+    }
+    return out;
+  }
   // Suggested cards, cleaned, without repeats of each other or of what the module already has.
   function clean(list, have = []) {
     const seen = new Set(have.map((c) => norm(c.t) + '|' + (c.q ? norm(c.m) : ''))), cut = (s, n) => typeof s === 'string' ? s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, n) : '', out = []; let same = 0;
@@ -237,6 +263,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;

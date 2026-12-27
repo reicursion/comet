@@ -73,7 +73,7 @@ There are no hearts, streaks or leaderboards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.webp"><img src="docs/readme/modes-light.webp" width="620" alt="The list of modes and a multiple choice question, with sample cards"></picture></p>
 
-Study a subject, a module, an exam or your starred cards in any of these. Choose a round of 10 or all the cards at the top:
+Study a subject, a module, an exam or your starred cards in any of these. Choose sets of 10 or all the cards at the top:
 
 | Mode | What you do |
 | --- | --- |
@@ -85,6 +85,7 @@ Study a subject, a module, an exam or your starred cards in any of these. Choose
 | **Identification** | Read the meaning and type the term |
 | **True or false** | Decide if a term and its meaning belong together |
 | **Matching** | Pair terms with their meanings |
+| **Situations** | Answer up to ten new short cases, written by Gemini from your cards. Each answer is checked at once, with a why |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
 
@@ -136,13 +137,37 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 - In the two weeks before it, its cards come up first in your rounds.
 - After the date passes, the quiz or exam moves to Past ones. The modules and cards stay.
 
+### Get ready for an exam
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/prepare-dark.webp"><img src="docs/readme/prepare-light.webp" width="620" alt="An exam with its plan, and the study plan day by day, with sample cards"></picture></p>
+
+Open a quiz or exam. The top always has today's part, and one button to start it.
+
+- **Study plan** spreads the cards you haven't studied over the days left, with the likeliest topics first, a predicted exam near the end and a light last day. If you miss a day, the rest is spread out again.
+- **Predicted exam** is a practice test of 20, 40 or 60 questions in the style of a board exam: mostly short situations, and some that check the idea behind them. You can add identification. Gemini writes it from the cards the exam covers. Add old quizzes, slides or notes, and it follows their style.
+- **Quick drills** are 5 questions on your weakest topics.
+- **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. When the time is up, you can still finish.
+- **Likely topics** come with a reason, such as being in the old quiz. They're a guess, never certain.
+- **Your score** shows after your first practice test, as an estimate. You can change the goal, and see how you did by topic.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/sheet-dark.webp"><img src="docs/readme/sheet-light.webp" width="620" alt="A practice question beside an answer sheet with shaded circles, with sample questions"></picture></p>
+
+**The answer sheet** is beside the question on a laptop or iPad. On a phone, press <kbd>Sheet</kbd>.
+
+1. Shade a circle with a pen, a finger or a click. Tap a number to jump to that question.
+2. On a laptop or iPad, write in the dotted space with your pen. Every question has its own notes.
+3. Press <kbd>Submit</kbd>. You see your score, the right answers in green and a why for each.
+4. <kbd>Make cards</kbd> turns the ones you missed into cards.
+
+Your answers are saved as you go, so you can leave and come back.
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
 ## Add cards <img src="docs/readme/icon-make.svg" width="26" alt="">
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/make-dark.webp"><img src="docs/readme/make-light.webp" width="620" alt="Making cards from notes, and a card with a picture, with sample cards"></picture></p>
 
-Write your notes the way you already do. You don't need to mark or format anything.
+Write your notes the way you already do. You don't need to mark or format anything. If you do, question callouts, bold text and !! tell Gemini what matters most.
 
 1. Pick the subject and module.
 2. Choose <kbd>Notes</kbd>, <kbd>File</kbd> or <kbd>Type</kbd>.
@@ -153,10 +178,12 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 | Your notes | How to add them |
 | --- | --- |
-| **Obsidian** | Paste the text, or pick one or more note files (.md) |
+| **Obsidian** | Press <kbd>File</kbd>, then <kbd>Choose from Obsidian</kbd>, and tick the notes. Or paste the text, or pick note files (.md) |
 | **PDF** | Pick the file, up to 14 MB |
 | **PowerPoint** | Pick the file. If the slides are mostly pictures, save them as a PDF first |
 | **Anything else** | Type the card yourself |
+
+**Choose from Obsidian** works on a computer, in Edge or Chrome. You pick your Obsidian folder once, and the browser may ask again now and then. Comet only reads: it never changes your notes.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cards-dark.webp"><img src="docs/readme/cards-light.webp" width="620" alt="Cards with highlights and bullets, and a select all question, with sample cards"></picture></p>
 
@@ -196,7 +223,8 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 - Your cards are saved in your own account, not in this repository.
 - Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
-- Notes go to Gemini only when you press <kbd>Make cards</kbd>, and a module's cards only when you press <kbd>Make the path</kbd>.
+- Notes go to Gemini only when you press <kbd>Make cards</kbd>, and cards only when you press <kbd>Make the path</kbd>, <kbd>Make my predicted exam</kbd> or <kbd>Situations</kbd>.
+- From your Obsidian folder, Comet reads the names and dates of your notes. It opens and sends only the ones you tick.
 - Never put notes, class files, keys or personal entries in this repository.
 
 > [!WARNING]
@@ -206,7 +234,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 ## What comes next <img src="docs/readme/icon-build.svg" width="26" alt="">
 
-Coming in parts: practice for exams, and picking notes from an Obsidian folder.
+Nothing is planned right now. New ideas are collected first, then built together.
 
 ## How this repository is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 
@@ -222,7 +250,7 @@ Coming in parts: practice for exams, and picking notes from an Obsidian folder.
 
 1. A change to `web/` is merged into `main`.
 2. GitHub runs the quick checks and puts the new version online.
-3. Comet switches to it by itself at a quiet moment, never during a round. If you're in the middle of something, press <kbd>Update</kbd> when it says a newer Comet is ready.
+3. Comet switches to it by itself at a quiet moment, never during a round or a practice test. If you're in the middle of something, press <kbd>Update</kbd> when it says a newer Comet is ready.
 
 No key is saved anywhere. GitHub can update websites in the Firebase project, and the update names only Comet's address. It can't reach your saved cards or anything in Orbit's database.
 

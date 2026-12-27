@@ -2,7 +2,7 @@
 // Everything sits under users/<your id>, where Orbit's rules let nobody else in. Comet writes only its own comet* collections,
 // plus study time (studies) and a Notion subject you start using (subjects), both exactly as Orbit writes them.
 (function () {
-  const LISTS = ['subjects', 'cometDecks', 'cometTests'], DOCS = ['prefs/main', 'prefs/school', 'prefs/link', 'prefs/study', 'prefs/countdown', 'cometPrefs/main'];
+  const LISTS = ['subjects', 'cometDecks', 'cometTests', 'cometPapers'], DOCS = ['prefs/main', 'prefs/school', 'prefs/link', 'prefs/study', 'prefs/countdown', 'cometPrefs/main'];
   let auth, db, base, changed = () => {}, stops = [], kept = false, pending = 0;
   const failed = [], pics = new Map();
   const Store = { state: 'opening', stage: 'start', slow: false, error: null, email: '', lists: {}, docs: {}, start, put, remove, retry, pic, savePic, dropPic, all, swap, signIn, signUp, forgot, signOut, busy: () => pending > 0, kept: () => kept };
@@ -38,7 +38,7 @@
   function savePic(id, img) { pics.set(id, img); write(() => base.collection('cometPics').doc(id).set({ img, t: Date.now() })); }
   function dropPic(id) { write(() => base.collection('cometPics').doc(id).delete()); }
 
-  const MINE = ['cometDecks', 'cometTests', 'cometPrefs', 'cometPics'];
+  const MINE = ['cometDecks', 'cometTests', 'cometPapers', 'cometPrefs', 'cometPics'];
   async function all() { const out = {}; for (const c of MINE) out[c] = (await base.collection(c).get({ source: 'server' })).docs.map((d) => ({ id: d.id, ...d.data() })); return out; }
   // Brings a saved copy back. It adds and overwrites what the copy holds, and removes nothing.
   async function swap(copy) {
