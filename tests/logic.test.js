@@ -9,6 +9,9 @@ A(gaps.every((g, i) => !i || g > gaps[i - 1]), gaps.join()); const good = gaps.a
 A.equal(C.recall({}, at), 0); A.equal(C.recall({ r: 1, s: 3, l: at }, at), 1); A(C.review({}, 2, at).due <= C.review({}, 3, at).due); A((C.review({}, 1, at).due - at) >= D);
 // A busy day hands cards to its neighbours
 const long = { r: 4, s: 20, d: 5, l: at - 20 * D, due: at, x: 0 }, free = (C.review(long, 3, at).due - at) / D, moved = (C.review(long, 3, at, (n) => n === free ? 30 : 0).due - at) / D; A.notEqual(moved, free); A(Math.abs(moved - free) <= 3); A.equal((C.review(long, 3, at, () => 5).due - at) / D, free);
+// How memory went
+{ let k = {}; for (const n of [20, 15, 6]) Object.assign(k, C.review(k, 3, at - n * D)); A.equal(k.h.length, 6); const v = C.past([k, {}], at, { back: 30 }); A.equal(v.marks.length, 3); A(v.now > v.without); A(v.marks.every((x) => x.r > 0.99)); A(v.real.every((x) => x.r > 0 && x.r <= 1)); A.equal(C.past([{}], at), null); A.deepEqual(C.times({ r: 2, l: 5, s: 3 }), [{ l: 5, s: 3 }]); let z = {}; for (let i = 0; i < 30; i++) Object.assign(z, C.review(z, 3, at + i * D)); A.equal(z.h.length, 24); }
+for (const [x, no, n] of [['4. Mood disorders', '4', 'Mood disorders'], ['Module 12: Sleep', '12', 'Sleep'], ['3 - Memory', '3', 'Memory'], ['1.5 dose', '', '1.5 dose'], ['3-day plan', '', '3-day plan'], ['Week 2', '', 'Week 2'], ['Chapter 4', '', 'Chapter 4']]) A.deepEqual(C.numbered(x), { no, n }, x);
 // Choosing ten
 const mk = (i, p) => ({ id: 'c' + i, t: 'Term ' + String.fromCharCode(97 + i % 26) + i, m: 'Meaning ' + i, mod: 'm' + i % 3, sub: i % 2 ? 'a' : 'b', ...p }), isDue = (x) => x.due <= at;
 const due = [...Array(20)].map((_, i) => mk(i, { r: 2, s: 5, d: 5, l: at - (6 + i) * D, due: at - (1 + i) * D })), fresh = [...Array(20)].map((_, i) => mk(100 + i, {})), later = [...Array(20)].map((_, i) => mk(200 + i, { r: 2, s: 30, d: 5, l: at - D, due: at + 20 * D }));

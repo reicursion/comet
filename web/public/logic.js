@@ -32,8 +32,22 @@ const C = (() => {
       for (let k = 1; k <= room; k++) for (const t of [days - k, days + k]) if (busy(t) < busy(best) - 1) best = t;
       days = best;
     }
-    return { s: Math.round(n.stability * 1e4) / 1e4, d: Math.round(n.difficulty * 1e4) / 1e4, l: at, due: at + days * DAY, r: n.reps, x: n.lapses };
+    const s = Math.round(n.stability * 1e4) / 1e4;
+    return { s, d: Math.round(n.difficulty * 1e4) / 1e4, l: at, due: at + days * DAY, r: n.reps, x: n.lapses, h: [...(c.h || (c.r ? [c.l, c.s] : [])), at, s].slice(-2 * KEPT) };
   }
+  // How a card's memory went: h is a flat list, when it was answered and how long it lasts from then, over and over. Older cards only know their last answer.
+  const KEPT = 12, times = (c) => { const h = c.h || (c.r ? [c.l, c.s] : []), out = []; for (let i = 0; i < h.length; i += 2) out.push({ l: h[i], s: h[i + 1] }); return out; };
+  // The average over these cards: what the reviews did, against answering each card once and never again.
+  function past(cards, now, { back = 30, on = 7, steps = 180 } = {}) {
+    const l = cards.filter((c) => c.r).map(times); if (!l.length) return null;
+    const all = l.flat().map((x) => x.l), from = Math.max(now - back * DAY, Math.min(...all) - 1), to = now + Math.max(on * DAY, (now - from) * 0.25);
+    const mean = (t, first) => { let n = 0, sum = 0; for (const h of l) { let at = null; for (const x of h) { if (x.l > t) break; at = x; if (first) break; } if (at) { n++; sum += recall({ r: 1, ...at }, t); } } return n ? sum / n : 1; };
+    const seen = [...new Set(all.filter((x) => x > from).sort((a, b) => a - b).map((x) => Math.floor(x / DAY * 4)))].map((k) => Math.max(...all.filter((x) => Math.floor(x / DAY * 4) === k)));
+    const ts = [...Array.from({ length: steps + 1 }, (_, i) => from + (to - from) * i / steps), ...seen.flatMap((t) => [t - 1, t]), now].filter((t) => t >= from).sort((a, b) => a - b), line = (first) => ts.map((t) => ({ t, r: mean(t, first) }));
+    return { from, to, now: mean(now), without: mean(now, true), real: line(false), not: Array.from({ length: 41 }, (_, i) => from + (to - from) * i / 40).map((t) => ({ t, r: mean(t, true) })), marks: seen.map((t) => ({ t, r: mean(t) })) };
+  }
+  // "4. Mood disorders" is number 4 and a name. Without a number in front, it is all name.
+  const numbered = (s) => { const m = /^\s*(?:(?:module|chapter|ch|unit|lesson)\.?\s*)?(\d{1,3})(?:\s*[.:)](?!\d)\s*|\s+[-–—]\s+)(\S.*)$/i.exec(s || ''); return m ? { no: m[1], n: m[2].trim() } : { no: '', n: (s || '').trim() }; };
 
   // The ten most useful cards: due ones closest to being forgotten, some new ones, and more from an exam that is near.
   function pick(cards, at, { isDue, near = () => null, size = ROUND, random = Math.random }) {
@@ -184,6 +198,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { past, times, numbered, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;

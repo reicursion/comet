@@ -32,6 +32,14 @@ const I = {
  "moon": "M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z",
  "flip": "M8 3h8a1 1 0 0 1 1 1v7H7V4a1 1 0 0 1 1-1zM3 14h18M7 17v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3",
  "sync": "M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5",
+ "home": "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+ "sort": "M7 5v14M3.500 15.500L7 19l3.500-3.500M17 19V5M13.500 8.500L17 5l3.500 3.500",
+ "bulb": "M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.7.6-1 1.200-1 2H9c0-.8-.3-1.400-1-2z",
+ "bolt": "M13 3L5 13.500h6L10 21l8-10.500h-6z",
+ "planet": "M12 6.500a5.500 5.500 0 1 0 0 11a5.500 5.500 0 0 0 0-11zM7.500 9C4 11.500 1.800 14.500 2.600 16c1 1.800 6.200.3 11.500-2.800S23 6.300 22 4.600c-.7-1.200-3.200-.9-6 .4",
+ "more": "M5 12h.01M12 12h.01M19 12h.01",
+ "box": "M4 5h16v4H4zM5.500 9v10h13V9M10 13h4",
  "sound": "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"
 };
-const Icon = ({ n, s = 20, on }) => html`<svg class=${on ? 'full' : ''} width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true"><path d=${I[n]}/></svg>`;
+// c is one of the app's colors, by name.
+const Icon = ({ n, s = 20, on, c }) => html`<svg class=${(on ? 'full ' : '') + (n === 'more' ? 'dots' : '')} style=${c ? `color:var(--${c})` : null} width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true"><path d=${I[n]}/></svg>`;
