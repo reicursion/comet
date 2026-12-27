@@ -204,11 +204,19 @@ const C = (() => {
     const l = cards.filter((c) => c.r).sort((a, b) => a.s - b.s); if (!l.length) return null; const c = { ...l[l.length >> 1] }, out = [];
     for (let i = 0; i < n; i++) { out.push(Math.max(1, between(dayOf(now), dayOf(c.due)))); Object.assign(c, review(c, 3, c.due)); } return out;
   }
+  // Topics from Gemini as [[name, cards], ...]. A card named twice stays in its first topic, and one that was left out goes in the last.
+  function sorted(topics, l) {
+    if (!Array.isArray(topics)) return null; const left = new Set(l), by = new Map();
+    topics.forEach((t) => { const n = plain(String(t?.name || '')).slice(0, 60).trim(); (Array.isArray(t?.cards) ? t.cards : []).forEach((i) => { const c = l[i - 1]; if (n && left.delete(c)) by.set(n, [...(by.get(n) || []), c]); }); });
+    if (!by.size || left.size > l.length / 2) return null; if (left.size) by.set('More', [...(by.get('More') || []), ...left]); return [...by];
+  }
   // Suggested cards, cleaned, without repeats of each other or of what the module already has.
   function clean(list, have = []) {
     const seen = new Set(have.map((c) => norm(c.t) + '|' + (c.q ? norm(c.m) : ''))), cut = (s, n) => typeof s === 'string' ? s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, n) : '', out = []; let same = 0;
     (Array.isArray(list) ? list : []).forEach((x) => {
-      const c = { t: cut(x?.answer, 200), m: cut(x?.prompt, 600), cz: cut(x?.sentence, 400), q: x?.kind === 'question' }; if (!norm(c.t) || !norm(c.m)) return;
+      const c = { t: cut(x?.answer, 900), m: cut(x?.prompt, 900), cz: cut(x?.sentence, 400), q: x?.kind === 'question' }; if (!norm(c.t) || !norm(c.m)) return;
+      const right = new Set([norm(c.t), ...items(c.t).map(norm)]), w = (Array.isArray(x.wrong) ? x.wrong : []).map((s) => plain(cut(s, 160))).filter((s) => norm(s) && !right.has(norm(s)) && right.add(norm(s))).slice(0, 4), y = cut(x.why, 300), p = plain(cut(x.topic, 60));
+      if (w.length) c.w = w; if (y) c.y = y; if (p) c.p = p; if (x.important === true) c.i = 1;
       const k = norm(c.t) + '|' + (c.q ? norm(c.m) : ''); if (seen.has(k)) { same++; return; } seen.add(k);
       if (!blank(c)) c.cz = ''; out.push(c);
     });
@@ -229,6 +237,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;

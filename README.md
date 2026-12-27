@@ -123,7 +123,7 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 ## Modules, quizzes and exams <img src="docs/readme/icon-exams.svg" width="26" alt="">
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/exams-dark.webp"><img src="docs/readme/exams-light.webp" width="620" alt="The modules in a subject and an exam, with sample cards"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/exams-dark.webp"><img src="docs/readme/exams-light.webp" width="620" alt="The modules in a subject and the path in a module, with sample cards"></picture></p>
 
 1. Open a subject and press <kbd>Add a module</kbd> to make a folder for each **module** or chapter, with its number and name.
 2. Press <kbd>+</kbd> beside Quizzes and exams, or in the <kbd>Exams</kbd> tab. Type a name and day, or tap one from Orbit's Countdown.
@@ -131,6 +131,7 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 - Modules are in their subject's color, with how much of each you've studied.
 - **Done with a module for now?** Tap the pencil on it, then <kbd>Archive module</kbd>. It keeps its cards but stays out of your rounds. Find it under Archived in its subject, and press <kbd>Bring back</kbd> anytime.
+- **The path** splits a module into topics, one planet each, in an order that makes sense to learn. Press one to study it, or <kbd>Continue the path</kbd> for the next one. Nothing is locked, a finished topic keeps its check, and the review at the end mixes everything. New cards from Gemini join the path by themselves. For cards you already have, open <kbd>Path</kbd> and press <kbd>Make the path</kbd>.
 - A module can be in more than one quiz or exam. Its cards are never copied.
 - In the two weeks before it, its cards come up first in your rounds.
 - After the date passes, the quiz or exam moves to Past ones. The modules and cards stay.
@@ -148,7 +149,7 @@ Write your notes the way you already do. You don't need to mark or format anythi
 3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards, while a bar and a small live view show how far it is and each card it's making. You can use the rest of Comet meanwhile: a small pop-up shows the progress, and tells you when the cards are ready.
 4. Untick or fix any, then save. Repeats are left out for you.
 
-Cards are kept short, with one fact each. Detailed notes give you more cards, not longer ones.
+Facts that belong together stay on one card, and a list is one card with bullets. Many cards ask why, how, or how two things differ, so you learn to understand and not only memorize. Each comes with a short why and believable wrong choices.
 
 | Your notes | How to add them |
 | --- | --- |
@@ -195,7 +196,7 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 
 - Your cards are saved in your own account, not in this repository.
 - Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
-- Notes go to Gemini only when you press <kbd>Make cards</kbd>.
+- Notes go to Gemini only when you press <kbd>Make cards</kbd>, and a module's cards only when you press <kbd>Make the path</kbd>.
 - Never put notes, class files, keys or personal entries in this repository.
 
 > [!WARNING]
@@ -205,7 +206,7 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 
 ## What comes next <img src="docs/readme/icon-build.svg" width="26" alt="">
 
-Coming in parts: topics on a path, practice for exams, and picking notes from an Obsidian folder.
+Coming in parts: practice for exams, and picking notes from an Obsidian folder.
 
 ## How this repository is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 
