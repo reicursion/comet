@@ -31,12 +31,13 @@ async function askGemini(parts, many) {
 const base64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no({ why: 'file' }); r.readAsDataURL(file); });
 const perWords = (text) => Math.max(4, Math.min(40, Math.round(text.split(/\s+/).length / 35)));
 // Gives back the suggested cards. on(done, all) reports progress through long notes. What was made before a stop is kept.
-async function makeCards({ text, file }, on = () => {}) {
+async function makeCards({ text, files = [] }, on = () => {}) {
+  const file = files[0];
   if (!navigator.onLine) throw { why: 'offline' };
   if (file && /\.pptx$/i.test(file.name)) {
     await load('/lib/zip.js'); let xml; try { const z = ZipKit.unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/.test(f.name) || /^ppt\/slides\/_rels\//.test(f.name) }); xml = Object.fromEntries(Object.entries(z).map(([k, v]) => [k, ZipKit.strFromU8(v)])); } catch { throw { why: 'file' }; }
     text = C.slides(xml); if (!text.trim()) throw { why: 'empty' };
-  } else if (file && /\.(md|txt)$/i.test(file.name)) text = await file.text();
+  } else if (file && /\.(md|txt)$/i.test(file.name)) text = (await Promise.all(files.map(async (f) => `${f.name.replace(/\.\w+$/, '')}\n\n${await f.text()}`))).join('\n\n');
   else if (file) { if (file.size > INLINE) throw { why: 'big' }; return { list: await askGemini([{ inlineData: { mimeType: 'application/pdf', data: await base64(file) } }], 30) }; }
   if (!text?.trim()) throw { why: 'empty' };
   const parts = C.chunks(text), list = [];

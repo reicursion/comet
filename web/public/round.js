@@ -1,7 +1,7 @@
 // A round: up to ten cards, one after the other, in one mode or a mix. Missed cards come back before it ends.
 let R = null;
 function startRound(scope, mode, starred = false) {
-  const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return;
+  const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return; leaveRound();
   if (['fill', 'quiz', 'tf'].includes(mode)) { const fit = all.filter((c) => C.can(mode, c, pool.filter((x) => x.sub === c.sub))); if (fit.length) all = fit; }
   const list = scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near });
   R = { scope, mode, starred, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };

@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node logic.test.js
-npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-life "node app.test.js"
+npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-life "node app.test.js && node offline.test.js"

@@ -9,7 +9,7 @@ addEventListener('beforeunload', (e) => { if ((Store.busy() && !Store.kept()) ||
 const settled = setInterval(() => { if (Store.state === 'opening') return; clearInterval(settled); hideTrouble(); setTimeout(() => navigator.serviceWorker?.register('/sw.js').then(newer).catch(() => {}), 2000); }, 300);
 // A newer copy is shown at a quiet moment: before you touch anything, or once you look away. Never during a round, while cards are being made, or with something typed or unsent.
 const NEWER = { reg: null, used: false, asked: false, late: false, had: !!navigator.serviceWorker?.controller };
-const quiet = () => !Store.busy() && !(R && !R.done) && !A.list && !A.wait && !A.text && !A.file && !A.t && !A.m && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea');
+const quiet = () => !Store.busy() && !(R && !R.done) && !A.list && !A.wait && !A.text && !A.files.length && !A.t && !A.m && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea');
 function showNewer() {
   if ((NEWER.used && !document.hidden) || !quiet()) return;
   if (NEWER.late) return location.reload();

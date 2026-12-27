@@ -5,3 +5,6 @@ node_modules/
 web/public/config.json
 gha-creds-*.json
 .env*
+node_modules
+web/firebase-site.json
+.firebase
