@@ -39,8 +39,8 @@ api() { local M="$1" U="$2"; shift 2; curl -fsS -X "$M" -H "Authorization: Beare
 # Asks Firebase to switch AI Logic on for the free Gemini Developer API, the same call as "firebase init ailogic".
 GEMINI=yes; api POST "https://firebase.googleapis.com/v1alpha/firebase:provisionFirebaseApp" -d "{\"appNamespace\":\"$APP\",\"parent\":\"projects/$P\",\"firebaseAiLogicInput\":{},\"webInput\":{}}" >/dev/null || GEMINI=check
 # A key that shows Google a request really comes from Comet's page. It is public, and works only on Comet's address.
-KEY="$(gcloud recaptcha keys list --project "$P" --format='value(name)' --filter='displayName=comet' | head -1)"; KEY="${KEY##*/}"
-[ -n "$KEY" ] || { KEY="$(gcloud recaptcha keys create --project "$P" --display-name comet --web --domains="$SITE.web.app" --integration-type=score --format='value(name)' 2>/dev/null)"; KEY="${KEY##*/}"; }
+KEY="$(gcloud recaptcha keys list --project "$P" --format='value(name)' --filter='displayName=comet' --quiet 2>/dev/null | head -1)"; KEY="${KEY##*/}"
+[ -n "$KEY" ] || { KEY="$(gcloud recaptcha keys create --project "$P" --display-name comet --web --domains="$SITE.web.app" --integration-type=score --format='value(name)' --quiet)"; KEY="${KEY##*/}"; }
 [ -n "$KEY" ]
 api PATCH "https://firebaseappcheck.googleapis.com/v1/projects/$N/apps/$APP/recaptchaEnterpriseConfig?updateMask=siteKey" -d "{\"siteKey\":\"$KEY\"}" >/dev/null
 # If the app's public key is limited to a list of services, adds the two that making cards needs. Nothing is taken off the list.

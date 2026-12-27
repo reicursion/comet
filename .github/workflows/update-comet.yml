@@ -1,6 +1,9 @@
 name: Update Comet
 on:
-  workflow_dispatch: # also on every change to web/, once the web address exists
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/update-comet.yml']
+  workflow_dispatch:
 permissions:
   contents: read
   id-token: write # lets Firebase check that this really is this repository, so no key is saved anywhere
