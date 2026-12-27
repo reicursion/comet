@@ -16,7 +16,7 @@ const waiting = (n) => { const d = C.addDays(today(), n); if (R.busyOf !== cardM
 
 // Saves one answer: the card's memory and the EXP. A second try in the same round is only practice.
 function record(c, grade, again) {
-  const now = Date.now(), ms = Math.min(60000, now - R.seen); R.seen = now; R.log.push({ sub: c.sub, ms }); if (again) return;
+  const now = Date.now(), ms = Math.min(60000, now - R.seen); R.seen = now; R.log.push({ sub: c.sub, mod: c.mod, ms }); if (again) return;
   const xp = grade === 3 ? C.EXP.right : C.EXP.try, per = Math.round((mine().per || ms) * 0.95 + ms * 0.05); R.xp += xp; grade === 1 ? R.soon++ : R.got++;
   const saves = [['cometPrefs', 'main', { xp: (mine().xp || 0) + xp, per }]]; if (cardOf(c.id)) saves.push(['cometDecks', c.mod, { cards: { [c.id]: C.review(c, grade, now, waiting) } }]); Store.put(saves);
 }
@@ -41,7 +41,8 @@ function leaveRound() { if (!R || R.done) return; if (R.items) { const it = item
 function studied() {
   if (!R.log.length) return; const t = orbit('study'); if (t.on && t.s && t.s <= Date.now()) { R.timer = true; return; }
   const l = C.sittings(R.log.filter((x) => subOf(x.sub)), R.start); if (!l.length) return; R.kept = true;
-  Store.put(l.flatMap((x, k) => [...keptSub(x.sub), ['studies', `c${R.start}-${k}`, { ...x, g: 'c' + R.start, d: dayOf(x.s), t: x.s, from: 'comet' }]]));
+  const only = (sub) => { const m = [...new Set(R.log.filter((x) => x.sub === sub).map((x) => x.mod))]; return m.length === 1 && m[0] ? { mod: m[0] } : {}; }; // named only when it was all one module
+  Store.put(l.flatMap((x, k) => [...keptSub(x.sub), ['studies', `c${R.start}-${k}`, { ...x, ...only(x.sub), g: 'c' + R.start, d: dayOf(x.s), t: x.s, from: 'comet' }]]));
 }
 addEventListener('visibilitychange', () => { if (R && !R.done) { if (document.hidden) studied(); else R.seen = Date.now(); } });
 

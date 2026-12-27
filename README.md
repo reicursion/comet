@@ -48,12 +48,14 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/study-dark.webp"><img src="docs/readme/study-light.webp" width="620" alt="The home screen and a flashcard, with sample cards"></picture></p>
 
-1. Open Comet and press <kbd>Start a round</kbd>. A round is 10 cards.
+1. Open Comet and press <kbd>Start studying</kbd>. A round is 10 cards.
 2. Try to answer before you look.
 3. Do another round, or stop there.
 
-- **Want the whole deck?** <kbd>Study all</kbd> on a module, subject or exam goes through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
-- **Order:** choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
+- **Jump back in** on Home has the modules you studied last. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
+- **Four tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd> and <kbd>Stats</kbd>. On a laptop they're on the left.
+- **Want the whole deck?** Press <kbd>Modes</kbd> on a module, subject or exam and choose <kbd>All</kbd> at the top to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
+- **Order:** in <kbd>Modes</kbd>, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
 - **Missed cards** come back in the same round, so you get another try.
 - **Questions get harder as you learn.** A new card starts with choices to pick from. Once you know it, you type the answer.
 - **Stars:** star a card anywhere, even in the middle of a round, and study only those later.
@@ -96,11 +98,14 @@ Study a subject, a module, an exam or your starred cards in any of these. Choose
 Comet estimates how well you remember each card and brings it back shortly before you'd forget it. A card you know well comes back after longer and longer gaps. One you miss comes back soon.
 
 - **The curve** shows how much you'd likely remember today, and how that changes with and without reviews.
+- **For one module**, open it and press <kbd>Memory</kbd>. The line jumps back up at each review and then falls more slowly. The dashed line is how it would have gone without them.
 - **Fading first:** the modules you're closest to forgetting are at the top, and <kbd>Review the fading ones</kbd> starts a round with them.
 
 The numbers are estimates, and they get better the more you answer. They come from [FSRS](https://github.com/open-spaced-repetition), a free and open method for timing reviews.
 
 ### Cards ahead
+
+In <kbd>Stats</kbd>, beside Memory.
 
 A graph of about how many cards you'd do on each of the next 7 days, or in each of the next 4 weeks.
 
@@ -115,10 +120,12 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/exams-dark.webp"><img src="docs/readme/exams-light.webp" width="620" alt="The modules in a subject and an exam, with sample cards"></picture></p>
 
-1. Open a subject and press <kbd>+</kbd> beside Modules to add a folder for each **module** or chapter.
-2. Press <kbd>+</kbd> beside Quizzes and exams. Type a name and day, or tap one from Orbit's Countdown.
+1. Open a subject and press <kbd>Add a module</kbd> to make a folder for each **module** or chapter, with its number and name.
+2. Press <kbd>+</kbd> beside Quizzes and exams, or in the <kbd>Exams</kbd> tab. Type a name and day, or tap one from Orbit's Countdown.
 3. Tick the modules it covers. Now you can study only those cards.
 
+- Modules are in their subject's color, with how much of each you've studied.
+- **Done with a module for now?** Tap the pencil on it, then <kbd>Archive module</kbd>. It keeps its cards but stays out of your rounds. Find it under Archived in its subject, and press <kbd>Bring back</kbd> anytime.
 - A module can be in more than one quiz or exam. Its cards are never copied.
 - In the two weeks before it, its cards come up first in your rounds.
 - After the date passes, the quiz or exam moves to Past ones. The modules and cards stay.
@@ -147,6 +154,8 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 
 **Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot.
 
+**To find a card**, open its module and search. <kbd>Newest</kbd> or <kbd>Oldest</kbd> changes which cards come first.
+
 **To change a card**, open its module and tap it. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -166,7 +175,8 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 ## Works with Orbit <img src="docs/readme/icon-orbit.svg" width="26" alt="">
 
 - **One account:** you sign in with your Orbit email and password.
-- **Subjects** are the ones in Orbit's Study, with the same short names and colors. The first screen shows this term's. Choose another term in the box above them, or <kbd>All terms</kbd>.
+- **Subjects** are the ones in Orbit's Study, with the same short names and colors. Home and <kbd>Subjects</kbd> show this term's. Choose another term in the box above them, or <kbd>All terms</kbd>.
+- **Decks in Study:** Orbit lists your modules in its Study tab and opens them here.
 - **Study time:** each round is added to Study's Stats under its subject. If Orbit's study timer is running, that already counts it, so it isn't added twice.
 - **Exam dates** can follow Orbit's Countdown. Change the date there and Comet follows.
 
@@ -184,7 +194,7 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 
 ## What comes next <img src="docs/readme/icon-build.svg" width="26" alt="">
 
-A button in Orbit's Study that opens that subject's cards. This part is a small Orbit update.
+Coming in parts: bullets and highlights on cards, sets that continue until everything is done, topics on a path, practice for exams, and picking notes from an Obsidian folder.
 
 ## How this repository is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 
