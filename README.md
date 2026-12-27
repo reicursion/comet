@@ -48,20 +48,22 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/study-dark.webp"><img src="docs/readme/study-light.webp" width="620" alt="The home screen and a flashcard, with sample cards"></picture></p>
 
-1. Open Comet and press <kbd>Start studying</kbd>. A round is 10 cards.
-2. Try to answer before you look.
-3. Do another round, or stop there.
+1. Open Comet and press <kbd>Start studying</kbd>. A set is 10 cards.
+2. Try to answer before you look. The choices wait until you press <kbd>Show options</kbd>.
+3. Press <kbd>Next 10 cards</kbd> to go on until everything ready is done, or <kbd>Stop here</kbd>.
 
 - **Jump back in** on Home has the modules you studied last. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
 - **Four tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd> and <kbd>Stats</kbd>. On a laptop they're on the left.
 - **Want the whole deck?** Press <kbd>Modes</kbd> on a module, subject or exam and choose <kbd>All</kbd> at the top to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
 - **Order:** in <kbd>Modes</kbd>, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
-- **Missed cards** come back in the same round, so you get another try.
+- **Missed cards** come back a few cards later, until you get them right. Only your first answer counts for your memory.
+- **After each set**, a line shows when those cards will come back, and how the gaps grow.
+- **Got it wrong?** You see what the answer you picked really means, and a short why if the card has one.
 - **Questions get harder as you learn.** A new card starts with choices to pick from. Once you know it, you type the answer.
 - **Stars:** star a card anywhere, even in the middle of a round, and study only those later.
 - **Keyboard:** <kbd>Space</kbd> flips, the numbers answer, <kbd>Enter</kbd> goes on and <kbd>S</kbd> stars.
 - **No internet?** Comet still opens, and what you answer syncs later. Making cards needs internet.
-- **Missed a few days?** Nothing piles up. The next round is still 10 cards, with the most useful ones first.
+- **Missed a few days?** Nothing piles up. The next set is still 10 cards, with the most useful ones first.
 
 There are no hearts, streaks or leaderboards.
 
@@ -78,14 +80,17 @@ Study a subject, a module, an exam or your starred cards in any of these. Choose
 | **Mixed** | Get a bit of every mode in one round |
 | **Flashcards** | Flip the card, then pick <kbd>Again</kbd>, <kbd>Almost</kbd> or <kbd>Got it</kbd> |
 | **Multiple choice** | Pick from four answers |
-| **Fill in the blank** | Type the word missing from a sentence |
+| **Select all that apply** | Find everything that belongs on a list. Each tap says right away if it's one of them |
+| **Fill in the blank** | Type the highlighted words, or the one missing from a sentence |
 | **Identification** | Read the meaning and type the term |
 | **True or false** | Decide if a term and its meaning belong together |
 | **Matching** | Pair terms with their meanings |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
 
-**Cards that don't fit a mode** are left out of it. Fill in the blank, for example, needs a sentence with the term in it. You can add one by tapping the card.
+**Cards that don't fit a mode** are left out of it. Fill in the blank, for example, needs a highlighted key term, and Select all needs a list. You can add both to a card yourself.
+
+**Rather see the choices at once?** Turn off <kbd>Think of the answer first</kbd> in <kbd>Settings</kbd>.
 
 **Typed answers** don't mind capital letters or small typos. If you were right but it says wrong, press <kbd>I was right</kbd>.
 
@@ -152,11 +157,17 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 | **PowerPoint** | Pick the file. If the slides are mostly pictures, save them as a PDF first |
 | **Anything else** | Type the card yourself |
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cards-dark.webp"><img src="docs/readme/cards-light.webp" width="620" alt="Cards with highlights and bullets, and a select all question, with sample cards"></picture></p>
+
+**Highlight key terms** by selecting words on an answer in a module, then <kbd>Highlight</kbd>. They're hidden when you study in Fill in the blank. Do the same to remove one.
+
+**Bold, italic, bullets and steps** are buttons above the text when you add or change a card.
+
 **Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot.
 
 **To find a card**, open its module and search. <kbd>Newest</kbd> or <kbd>Oldest</kbd> changes which cards come first.
 
-**To change a card**, open its module and tap it. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
+**To change a card**, open its module and tap it. There you also see how well you remember that one. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -194,7 +205,7 @@ Cards are kept short, with one fact each. Detailed notes give you more cards, no
 
 ## What comes next <img src="docs/readme/icon-build.svg" width="26" alt="">
 
-Coming in parts: bullets and highlights on cards, sets that continue until everything is done, topics on a path, practice for exams, and picking notes from an Obsidian folder.
+Coming in parts: topics on a path, practice for exams, and picking notes from an Obsidian folder.
 
 ## How this repository is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 

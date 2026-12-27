@@ -16,7 +16,7 @@ const More = ({ to, t = 'View all' }) => html`<button class="more" data-snd="ope
 // What the next round would be about, for the home screen.
 function nextUp(scope = 'all') {
   const all = within(scope), due = all.filter(isDue).length, fresh = all.filter((c) => !c.r).length;
-  const got = C.pick(all, Date.now(), { isDue, near, random: () => 0 }), t = upcoming().find((x) => C.between(today(), x.d) <= C.SOON && got.filter((c) => x.mods.includes(c.mod)).length > got.length / 2);
+  const got = C.pick(all, Date.now(), { isDue, near, random: () => 0, size: Math.min(C.ROUND, due + fresh) || C.ROUND }), t = upcoming().find((x) => C.between(today(), x.d) <= C.SOON && got.filter((c) => x.mods.includes(c.mod)).length > got.length / 2);
   return { n: got.length, ready: due + fresh, test: t };
 }
 const Term = () => { const l = termsNow(), now = subs().term; return l.length > 1 && html`<select id="term" aria-label="Term" value=${termNow()} onChange=${(e) => { const t = e.target.value; Store.put('cometPrefs', 'main', { term: t === now ? null : t }); }}><option value="All">All terms</option>${l.map((t) => html`<option key=${t} value=${t}>${t}${t === now ? ' (now)' : ''}</option>`)}</select>`; };
@@ -70,10 +70,10 @@ const Archived = ({ id }) => html`<div class="page"><${Top} t="Archived" id=${id
 // Card ids sort by when the cards were made.
 const newest = () => keep.get('sort') !== 'old';
 function CardList({ id, all }) {
-  const only = S.only === 'star', q = C.norm(S.find), list = (only ? all.filter((c) => c.star) : all).filter((c) => !q || C.norm(c.t + ' ' + c.m).includes(q)); if (newest()) list.reverse();
+  const only = S.only === 'star', q = C.norm(S.find), list = (only ? all.filter((c) => c.star) : all).filter((c) => !q || C.norm(C.plain(c.t) + ' ' + C.plain(c.m)).includes(q)); if (newest()) list.reverse();
   return html`<div class="with"><label class="find"><${Icon} n="search" s="18" c="blue"/><input id="find" type="search" aria-label="Search cards" placeholder="Search cards" autocomplete="off" value=${S.find} onInput=${(e) => set({ find: e.target.value })}/></label><button class="line" aria-label=${`Sorted by ${newest() ? 'newest' : 'oldest'} first. Change`} onClick=${() => { keep.set('sort', newest() ? 'old' : 'new'); draw(); }}><${Icon} n="sort" s="18" c="teal"/>${newest() ? 'Newest' : 'Oldest'}</button></div>
     <div class="pick"><button aria-pressed=${!only} onClick=${() => set({ only: '' })}>All</button><button aria-pressed=${only} onClick=${() => set({ only: 'star' })}>Starred</button></div>
-    <div class="rows cards">${list.map((c) => html`<div class="cardrow" key=${c.id}><button class="grow" data-snd="open" onClick=${() => editCard(c)}><b>${c.t}</b><small>${c.m}</small></button>${c.pic && html`<${Icon} n="pic" s="18"/>`}<${Star} c=${c}/></div>`)}</div>${!list.length && html`<p>${q ? 'No cards match that.' : 'No starred cards here yet.'}</p>`}`;
+    ${list.length > 0 && html`<small>Select words on an answer to highlight a key term. Tap a card to change it.</small>`}<div class="klist">${list.map((c) => html`<div class="kcard" key=${c.id} onClick=${(e) => { if (getSelection().isCollapsed && !e.target.closest('button')) { play('open'); editCard(c); } }}><div class="kbody" role="button" tabindex="0" onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editCard(c); } }}><${Card} c=${c} side=${true}/></div><div class="kside"><${Star} c=${c}/>${c.pic && html`<${Icon} n="pic" s="18"/>`}</div></div>`)}</div><${Highlighter}/>${!list.length && html`<p>${q ? 'No cards match that.' : 'No starred cards here yet.'}</p>`}`;
 }
 function Deck({ id, tab = 'm' }) {
   const d = deck(id), old = Store.lists.cometDecks.get(id); if (!d) return html`<div class="page"><${Top} t="Module"/>${old ? html`<p>${part(old).n} is archived.</p><button class="main" onClick=${() => archive(id, false)}>Bring it back</button>` : html`<p>This module was deleted.</p>`}</div>`;

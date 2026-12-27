@@ -1,13 +1,19 @@
-// A round: up to ten cards, one after the other, in one mode or a mix. Missed cards come back before it ends.
+// A round: up to ten cards, one after the other, in one mode or a mix. A missed card comes back a few cards later, until it's right. After a set, the next one has what is still waiting.
 let R = null;
 // The order the cards have in their modules, subject by subject. With whole, the ones answered today still go last.
 function inOrder(list, whole) { const at = new Map(subs().list.flatMap((s) => decksOf(s.id)).map((d, i) => [d.id, i])), last = (c) => whole && c.l && dayOf(c.l) === today() ? 1 : 0; return [...list].sort((a, b) => last(a) - last(b) || (at.get(a.mod) ?? 1e4) - (at.get(b.mod) ?? 1e4) || (a.id < b.id ? -1 : 1)); }
+// The cards a mode can use. When none fit, all of them, in a way that works for each.
+function fits(scope, mode, starred) {
+  const all = within(scope, starred); if (mode === 'mixed' || mode === 'cards') return all; const by = {}; cards().forEach((c) => (by[c.sub] ||= []).push(c));
+  const l = all.filter((c) => C.can(mode, c, by[c.sub] || [])); return l.length > (mode === 'match' ? 1 : 0) ? l : all;
+}
+// Still to do: cards that are ready, and ones never studied.
+const pending = (l) => l.filter((c) => !c.r || isDue(c)).length;
 // With whole, a round has every card instead of ten. The ones already answered today go last, so stopping halfway loses nothing.
 function startRound(scope, mode, starred = false, whole = false) {
-  const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return; leaveRound();
-  if (['fill', 'quiz', 'tf'].includes(mode)) { const fit = all.filter((c) => C.can(mode, c, pool.filter((x) => x.sub === c.sub))); if (fit.length) all = fit; }
-  const picked = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near }), list = mine().order ? inOrder(picked, whole) : picked;
-  R = { scope, mode, starred, whole, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };
+  const now = Date.now(), pool = cards(), all = fits(scope, mode, starred); if (!all.length) return; leaveRound();
+  const picked = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near, size: Math.min(C.ROUND, pending(all)) || C.ROUND }), list = mine().order ? inOrder(picked, whole) : picked;
+  R = { scope, mode, starred, whole, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, was: share(within(scope)) };
   if (mode === 'match') R.pairs = pairsOf(list); else R.items = list.map((c) => ask(c, mode, pool));
   if (S.path === 'round') { document.getElementById('main')?.scrollTo(0, 0); draw(); } else go('round');
 }
@@ -16,7 +22,7 @@ const waiting = (n) => { const d = C.addDays(today(), n); if (R.busyOf !== cardM
 
 // Saves one answer: the card's memory and the EXP. A second try in the same round is only practice.
 function record(c, grade, again) {
-  const now = Date.now(), ms = Math.min(60000, now - R.seen); R.seen = now; R.log.push({ sub: c.sub, mod: c.mod, ms }); if (again) return;
+  const now = Date.now(), ms = Math.min(60000, now - R.seen); R.seen = now; R.log.push({ sub: c.sub, mod: c.mod, ms }); if (again) return; (R.ids ||= new Set()).add(c.id);
   const xp = grade === 3 ? C.EXP.right : C.EXP.try, per = Math.round((mine().per || ms) * 0.95 + ms * 0.05); R.xp += xp; grade === 1 ? R.soon++ : R.got++;
   const saves = [['cometPrefs', 'main', { xp: (mine().xp || 0) + xp, per }]]; if (cardOf(c.id)) saves.push(['cometDecks', c.mod, { cards: { [c.id]: C.review(c, grade, now, waiting) } }]); Store.put(saves);
 }
@@ -29,7 +35,7 @@ function next() {
 // The answer counts once you move on, so "I was right" can still change it.
 function settle(it, c) {
   if (it.saved) return; it.saved = true; record(c, it.res.ok ? it.res.grade || 3 : 1, it.again);
-  if (!it.res.ok && (it.tries || 0) < 2) R.items.push({ ...ask(c, it.mode), again: true, tries: (it.tries || 0) + 1 });
+  if (!it.res.ok) R.items.splice(Math.min(R.items.length, R.i + 4), 0, { ...ask(c, it.mode), again: true, show: true });
 }
 function answer(ok, more = {}) { const it = item(); if (it.res) return; it.res = { ok, ...more }; play(ok ? 'yes' : 'no'); draw(); }
 function rate(grade) { const it = item(); if (it.res) return; it.res = { ok: grade > 1, grade }; play(grade === 3 ? 'yes' : grade === 2 ? 'almost' : 'no'); next(); }
@@ -65,44 +71,75 @@ const Front = ({ c, side }) => c.pic && !c.ps === !side ? html`<${Pic} id=${c.pi
 // The buttons under the box have keys, so a tap on one never lands on the one that replaces it.
 function Typed({ it, c, children }) {
   const ref = useRef(); useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [it]);
-  const others = cards().filter((x) => x.sub === c.sub && x.id !== c.id && C.norm(x.t) !== C.norm(c.t)).map((x) => x.t);
-  return html`<form class="answering" onSubmit=${(e) => { e.preventDefault(); if (it.res) return next(); if (it.typed.trim()) answer(C.judge(it.typed, c.t, others)); }}><div class="asks">${children}
-      <label for="typed">Your answer</label><input id="typed" ref=${ref} class=${it.res ? it.res.ok ? 'good' : 'off' : ''} readonly=${!!it.res} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint=${it.res ? 'next' : 'done'} value=${it.typed} onInput=${(e) => { it.typed = e.target.value; draw(); }}/>${it.res && html`<${Verdict} it=${it} c=${c}/>`}</div>
-    <div class="foot">${it.res ? html`${!it.res.ok && html`<button key="mine" type="button" class="line" data-snd="none" onClick=${() => { it.res = { ok: true, mine: true }; play('yes'); draw(); }}>I was right</button>`}<button key="next" class="main">Next</button>` : html`<button key="check" class="main" data-snd="none" disabled=${!it.typed.trim()}>Check</button><button key="dunno" type="button" class="link" data-snd="none" onClick=${() => answer(false)}>I don't know</button>`}</div></form>`;
+  const others = cards().filter((x) => x.sub === c.sub && x.id !== c.id && C.norm(x.t) !== C.norm(c.t)).map((x) => x.t), want = it.asks ? it.asks[it.k].w : c.t;
+  // With several blanks, each one is typed in turn, and the card counts as right when all of them were.
+  const check = (ok) => { if (!it.asks) return answer(ok); it.hits.push(ok); if (it.k === it.asks.length - 1) return answer(it.hits.every(Boolean)); it.k++; it.typed = ''; play(ok ? 'yes' : 'no'); draw(); ref.current?.focus(); };
+  return html`<form class="answering" onSubmit=${(e) => { e.preventDefault(); if (it.res) return next(); if (it.typed.trim()) check(C.judge(it.typed, want, it.asks && it.side !== 'cz' ? it.asks.filter((x) => C.norm(x.w) !== C.norm(want)).map((x) => x.w) : others)); }}><div class="asks">${children}
+      <label for="typed">${it.asks?.length > 1 ? `Blank ${it.k + 1} of ${it.asks.length}` : 'Your answer'}</label><input id="typed" ref=${ref} class=${it.res ? it.res.ok ? 'good' : 'off' : ''} readonly=${!!it.res} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint=${it.res ? 'next' : 'done'} value=${it.typed} onInput=${(e) => { it.typed = e.target.value; draw(); }}/>${it.res && html`<${Verdict} it=${it} c=${c}/>`}</div>
+    <div class="foot">${it.res ? html`${!it.res.ok && html`<button key="mine" type="button" class="line" data-snd="none" onClick=${() => { it.res = { ok: true, mine: true }; if (it.hits) it.hits = it.hits.map(() => true); play('yes'); draw(); }}>I was right</button>`}<button key="next" class="main">Next</button>` : html`<button key="check" class="main" data-snd="none" disabled=${!it.typed.trim()}>Check</button><button key="dunno" type="button" class="link" data-snd="none" onClick=${() => check(false)}>I don't know</button>`}</div></form>`;
 }
-const Exp = ({ it }) => !mine().noxp && !it.again && html`<b class="xp">+${it.res.ok ? C.EXP.right : C.EXP.try} EXP</b>`;
-const Verdict = ({ it, c }) => html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div>${(!it.res.ok || C.norm(it.typed || c.t) !== C.norm(c.t)) && html`<span>${it.res.ok ? '' : 'The answer is '}<b>${c.t}</b></span>`}<${Front} c=${c} side=${true}/>${!it.res.ok && !it.again && html`<small>It comes back later in this round.</small>`}</div>`;
+const Exp = ({ it }) => !mine().noxp && !it.again && html`<b class="xp">+${it.res.ok && (it.res.grade || 3) === 3 ? C.EXP.right : C.EXP.try} EXP</b>`;
+// Why the answer is right, and what the one you picked really is.
+const Why = ({ it, c }) => { const n = it.res?.t && !it.res.ok && C.norm(it.res.t), x = n && cards().find((y) => y.sub === c.sub && !y.q && C.norm(y.t) === n); return html`${c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}${x && html`<div class="why"><b><${Line} s=${x.t}/></b><${Rich} s=${x.m}/></div>`}`; };
+const Later = ({ it }) => !it.res.ok && html`<small role="status">It comes back in a few cards.</small>`;
+function Verdict({ it, c }) {
+  const missed = it.asks ? it.asks.filter((_, i) => !it.hits[i]).map((x) => x.w) : [c.t], one = missed[0] || '';
+  return html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div>${!it.res.ok ? html`<span>The answer is <b>${it.asks ? missed.join(', ') : html`<${Line} s=${one}/>`}</b></span>` : !it.asks && C.norm(it.typed || c.t) !== C.norm(c.t) && html`<b><${Line} s=${c.t}/></b>`}<${Front} c=${c} side=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`;
+}
+// Recalling first helps more than recognizing, so the choices wait behind a button.
+const Hidden = ({ it, c }) => html`<div class="asks think-first"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2></div><div class="think"><${Icon} n="bulb" s="38"/><b>Think of the answer first</b><span>Say it in your head, then check.</span></div><div class="foot"><button class="main" data-snd="flip" onClick=${() => { it.show = true; draw(); }}>Show options</button></div>`;
+const thinks = (it) => !it.show && !it.res && !mine().quick && (it.mode === 'quiz' || it.mode === 'pick');
+function tick(t) {
+  const it = item(), c = cardOf(it.id); if (it.res || !c || it.got.includes(t) || it.bad.includes(t)) return; const ok = C.items(c.t).includes(t); (ok ? it.got : it.bad).push(t);
+  if (it.got.length === it.of) answer(it.bad.length < 2, { grade: it.bad.length ? 2 : 3 }); else { play(ok ? 'yes' : 'no'); draw(); }
+}
 const VIEWS = {
-  cards: ({ it, c }) => { const back = it.back, a = c.q ? c.m : c.t, b = c.q ? c.t : c.m; return html`<button class="flash" data-snd="flip" onClick=${flip} aria-label=${back ? 'Flip back' : 'Show answer'}>${back ? html`<${Front} c=${c} side=${true}/><b>${b}</b><small>${a}</small>` : html`<${Front} c=${c}/><b class="term">${a}</b><small>Tap to flip</small>`}</button>
+  cards: ({ it, c }) => { const back = it.back; return html`<button class="flash" data-snd="flip" onClick=${flip} aria-label=${back ? 'Flip back' : 'Show answer'}>${back ? html`<${Front} c=${c} side=${true}/><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)}/>` : html`<${Front} c=${c}/><b class="term"><${Rich} s=${askOf(c)}/></b><small>Think of the answer, then tap</small>`}</button>${it.looked && c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}
     <div class="foot">${it.looked ? html`<div class="three"><button class="line" data-snd="none" onClick=${() => rate(1)}>Again</button><button class="line" data-snd="none" onClick=${() => rate(2)}>Almost</button><button class="main" data-snd="none" onClick=${() => rate(3)}>Got it</button></div>` : html`<button class="line" data-snd="flip" onClick=${flip}>Show answer</button>`}</div>`; },
-  quiz: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q">${c.m}</h2><div class="opts">${it.opts.map((t) => { const right = C.norm(t) === C.norm(c.t); return html`<button key=${t} data-snd="none" disabled=${!!it.res} class=${it.res ? right ? 'good' : it.res.t === t ? 'off' : '' : ''} onClick=${() => answer(right, { t })}><span class="grow">${t}</span>${it.res && right && html`${it.res.ok && html`<${Exp} it=${it}/>`}<${Icon} n="check"/>`}${it.res && !right && it.res.t === t && html`<small>Your pick</small>`}</button>`; })}</div>${it.res && html`<${Front} c=${c} side=${true}/>`}${it.res && !it.res.ok && !it.again && html`<small role="status">It comes back later in this round.</small>`}</div><div class="foot">${it.res && html`<button class="main" onClick=${next}>Next</button>`}</div>`,
-  tf: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q">${c.m}</h2><div class="claim">${it.claim}</div>${it.res && html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div><span>${it.yes ? 'They belong together.' : html`It is <b>${c.t}</b>`}</span><${Front} c=${c} side=${true}/></div>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<div class="two"><button class="line" data-snd="none" onClick=${() => answer(it.yes)}>True</button><button class="line" data-snd="none" onClick=${() => answer(!it.yes)}>False</button></div>`}</div>`,
-  ident: ({ it, c }) => html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q">${c.m}</h2><//>`,
-  fill: ({ it, c }) => { const [a, b] = C.blank(c) || [c.m + ' ', '']; return html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q">${a}<span class="gap">${it.res ? c.t : ''}</span>${b}</h2><//>`; },
+  quiz: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="opts">${it.opts.map((t) => { const right = C.norm(t) === C.norm(c.t); return html`<button key=${t} data-snd="none" disabled=${!!it.res} class=${it.res ? right ? 'good' : it.res.t === t ? 'off' : '' : ''} onClick=${() => answer(right, { t })}><span class="grow"><${Line} s=${t}/></span>${it.res && right && html`${it.res.ok && html`<${Exp} it=${it}/>`}<${Icon} n="check"/>`}${it.res && !right && it.res.t === t && html`<small>Your pick</small>`}</button>`; })}</div>${it.res && html`<${Front} c=${c} side=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res && html`<button class="main" onClick=${next}>Next</button>`}</div>`,
+  pick: ({ it, c }) => { const left = it.of - it.got.length; return html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><small>Select all that apply</small><div class="opts">${it.opts.map((t) => { const got = it.got.includes(t), bad = it.bad.includes(t), shown = it.res && !got && C.items(c.t).includes(t); return html`<button key=${t} data-snd="none" disabled=${!!it.res || got || bad} class=${got || shown ? 'good' : bad ? 'meh' : ''} onClick=${() => tick(t)}><span class="grow"><${Line} s=${t}/></span>${got ? html`<${Icon} n="check"/>` : bad ? html`<small>Not this one</small>` : shown && html`<small>This one too</small>`}</button>`; })}</div>
+    <div class="between" role="status"><small>${it.res ? left ? `You found ${it.got.length} of ${it.of}` : `You found all ${it.of}` : it.got.length ? `${left} more to find` : `There are ${it.of}`}</small>${it.res && html`<${Exp} it=${it}/>`}</div>${it.res && html`<${Front} c=${c} side=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<button class="link" data-snd="none" onClick=${() => answer(false)}>Show the rest</button>`}</div>`; },
+  tf: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="claim"><${Line} s=${it.claim}/></div>${it.res && html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div><span>${it.yes ? 'They belong together.' : html`It is <b><${Line} s=${c.t}/></b>`}</span><${Front} c=${c} side=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<div class="two"><button class="line" data-snd="none" onClick=${() => answer(it.yes)}>True</button><button class="line" data-snd="none" onClick=${() => answer(!it.yes)}>False</button></div>`}</div>`,
+  ident: ({ it, c }) => html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><//>`,
+  fill: ({ it, c }) => {
+    const Gap = (i, w) => { const at = it.asks.findIndex((x) => x.n === i); if (at < 0) return html`<mark>${w}</mark>`; const past = at < it.k || it.res; return html`<span class=${'gap ' + (past ? it.hits[at] ? 'good' : 'off' : at === it.k ? 'now' : '')}>${past ? w : ''}</span>`; };
+    if (it.side === 'cz') { const [a, b] = C.blank(c) || [c.m + ' ', '']; return html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q">${a}${Gap(0, C.plain(c.t))}${b}</h2><//>`; }
+    return html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><div class="gapcard"><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)} gap=${Gap}/></div><//>`;
+  },
 };
 function Match() {
-  const p = R.pairs[R.i], tile = (side, id) => { const c = cardOf(id), on = p.sel?.side === side && p.sel.id === id, bad = p.bad?.[side === 'a' ? 0 : 1] === id; return html`<button key=${side + id} data-snd="none" disabled=${p.ok.includes(id)} aria-pressed=${on} class=${p.ok.includes(id) ? 'good' : bad ? 'off' : ''} onClick=${() => choose(side, id)}>${c ? side === 'a' ? c.t : c.m : ''}</button>`; };
+  const p = R.pairs[R.i], tile = (side, id) => { const c = cardOf(id), on = p.sel?.side === side && p.sel.id === id, bad = p.bad?.[side === 'a' ? 0 : 1] === id; return html`<button key=${side + id} data-snd="none" disabled=${p.ok.includes(id)} aria-pressed=${on} class=${p.ok.includes(id) ? 'good' : bad ? 'off' : ''} onClick=${() => choose(side, id)}>${c && html`<${Line} s=${side === 'a' ? c.t : c.m}/>`}</button>`; };
   return html`<p>Tap a term, then its meaning.</p><div class="match">${p.a.map((id, i) => html`${tile('a', id)}${tile('b', p.b[i])}`)}</div>`;
 }
+// The dates come from the cards just studied: the middle one, if every review goes well.
+const far = (n) => n === 1 ? 'Tomorrow' : n < 21 ? `In ${n} days` : n < 60 ? `In ${Math.round(n / 7)} weeks` : n < 340 ? `In ${Math.round(n / 30)} months` : 'In a year';
+function Comeback({ list }) {
+  const l = C.comeback(list, Date.now(), dayOf); if (!l) return null; const P = [0, ...l].map((n, i) => ({ n, x: 34 + i * 70, y: 112 - 92 * Math.log1p(i * 1.6) / Math.log1p(6.4) })), line = P.map((p, i) => i ? `C${p.x - 35} ${P[i - 1].y - (P[i - 1].y - p.y) * 0.35} ${p.x - 30} ${p.y + 4} ${p.x} ${p.y}` : `M${p.x} ${p.y}`).join(''), say = (n) => n ? far(n) : 'Today';
+  const t = upcoming().find((x) => list.some((c) => x.mods.includes(c.mod))), soon = t && list.filter((c) => t.mods.includes(c.mod) && dayOf(c.due) < t.d).length;
+  return html`<section class="box"><h2>When these come back</h2><svg class="plot" viewBox="0 0 350 150" role="img" aria-label=${P.map((p) => say(p.n)).join(', ')}><path class="grid" d="M10 122H340"/><path class="keep" d=${line}/>${P.map((p) => html`<path class="grid" d=${`M${p.x} ${p.y + 8}V122`}/><circle class="k" cx=${p.x} cy=${p.y} r="5"/>`)}${P.map((p, i) => { const [a, ...b] = say(p.n).split(/ (?=\S+$)/); return html`<text x=${p.x} y="137" text-anchor="middle">${b.length ? a : a}</text>${b.length > 0 && html`<text x=${p.x} y="150" text-anchor="middle">${b[0]}</text>`}`; })}</svg><small>The gaps grow as you remember them. The dates are estimates.${soon > 0 ? ` ${soon === list.length ? 'All of these come' : soon === 1 ? 'One of these comes' : `${soon} of these come`} back before your ${t.n}.` : ''}</small></section>`;
+}
 function Done() {
-  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, ms = R.log.reduce((n, x) => n + x.ms, 0), m = Math.max(1, Math.round(ms / 6e4)), stars = R.items ? new Set(R.items.map((x) => x.id).filter((id) => cardOf(id)?.star)).size : 0, again = () => startRound(R.scope, R.mode, R.starred, R.whole);
-  return html`<div class="page done"><div><h1>Round done</h1><p>${many(R.n, 'card')}, ${many(m, 'minute')}. ${R.timer ? "Orbit's timer is already counting this time." : R.kept ? 'The time is in your Study stats.' : ''}</p></div>
-    ${!mine().noxp && html`<div class="hero"><h2>+${R.xp} EXP</h2><div class="level"><div class="between"><b>${up ? `You reached level ${l.n}` : `Level ${l.n}`}</b><small>${l.in} of ${l.of} EXP</small></div><div class="bar"><i style=${`width:${l.in / l.of * 100}%`}></i></div></div></div>`}
-    <div class="rows"><div class="plainrow"><span class="grow">Got it</span><b>${R.got}</b></div><div class="plainrow"><span class="grow">Coming back soon</span><b>${R.soon}</b></div>${stars > 0 && html`<div class="plainrow"><span class="grow">Starred</span><b>${stars}</b></div>`}</div>
-    <div class="foot"><button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>${R.whole ? 'All again' : 'Another round'}</button></div></div>`;
+  const now = R.from + R.xp, l = C.level(now), up = l.n > C.level(R.from).n, m = Math.max(1, Math.round(R.log.reduce((n, x) => n + x.ms, 0) / 6e4)), all = within(R.scope), left = R.whole ? 0 : pending(fits(R.scope, R.mode, R.starred)), again = () => startRound(R.scope, R.mode, R.starred, R.whole), p = share(all), did = [...(R.ids || [])].map(cardOf).filter(Boolean), n = Math.min(C.ROUND, left);
+  return html`<div class="page done tone" style=${R.scope[0] === 'm' && deck(R.scope.slice(2)) ? hue(deck(R.scope.slice(2)).sub) : '--c:var(--hot)'}><div><h1>${R.whole ? 'All done' : 'Set done'}</h1><p>${R.got} right the first time${R.soon ? `, ${R.soon} after another try` : ''}. ${many(m, 'minute')}. ${R.timer ? "Orbit's timer is already counting this time." : R.kept ? 'The time is in your Study stats.' : ''}</p></div>
+    ${all.length > 0 && html`<div class="after"><${Ring} p=${p} s=${64} w=${7}/><div class="grow"><b>${scopeName(R.scope)}</b><small>${p > R.was ? `${R.was}% studied before this set. ` : ''}${left ? `${many(left, 'card')} left.` : 'Nothing left for today.'}</small></div></div>`}
+    <${Comeback} list=${did}/>
+    ${!mine().noxp && html`<div class="level"><div class="between"><b>+${R.xp} EXP</b><small>${up ? `You reached level ${l.n}` : `Level ${l.n}`}, ${l.in} of ${l.of}</small></div><div class="bar"><i style=${`width:${l.in / l.of * 100}%`}></i></div></div>`}
+    <div class="foot">${left ? html`<button class="main" data-snd="start" onClick=${again}><${Icon} n="cards"/>Next ${many(n, 'card')}</button><button class="line" onClick=${back}>Stop here</button>` : html`<button class="main" onClick=${back}>Finish</button><button class="line" data-snd="start" onClick=${again}>${R.whole ? 'All again' : 'Practice more'}</button>`}</div></div>`;
 }
 function Round() {
   if (!R) return html`<div class="page"><${Top} t="Round"/><p>That round is over. What you answered is saved.</p><button class="main" data-snd="start" disabled=${!within('all').length} onClick=${() => startRound('all', 'mixed')}>Start a round</button></div>`;
   if (R.done) return html`<${Done}/>`;
   if (R.pairs) { const n = R.pairs.reduce((k, p) => k + p.ok.length, 0); return html`<div class="page round"><${Top} t=${`${n} of ${R.n}`}/><div class="bar"><i style=${`width:${n / R.n * 100}%`}></i></div><${Match}/></div>`; }
   const it = item(), c = cardOf(it.id); if (!c) { queueMicrotask(next); return null; }
-  const V = VIEWS[it.mode]; return html`<div class="page round"><${Top} t=${it.again ? 'One more try' : `${R.i + 1} of ${R.n}`}><${Star} c=${c}/><//><div class="bar"><i style=${`width:${Math.min(1, (R.i + (it.res ? 1 : 0)) / R.items.length) * 100}%`}></i></div><${V} key=${R.start + '-' + R.i} it=${it} c=${c}/></div>`;
+  const V = thinks(it) ? Hidden : VIEWS[it.mode], seen = R.items.slice(0, R.i + 1), k = seen.filter((x) => !x.again).length, ok = seen.filter((x) => x.res?.ok).length; return html`<div class="page round"><${Top} t=${it.again ? 'One more try' : `${k} of ${R.n}`}><${Star} c=${c}/><//><div class="bar"><i style=${`width:${Math.min(1, ok / R.n) * 100}%`}></i></div><${V} key=${R.start + '-' + R.i} it=${it} c=${c}/></div>`;
 }
 // On a keyboard: Space flips, 1 2 3 4 answer, Enter goes on, S stars.
 addEventListener('keydown', (e) => {
   if (S.path !== 'round' || !R || R.done || R.pairs || S.dialog || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input, textarea, select')) return; const it = item(), k = e.key.toLowerCase(); if (!it) return;
   if (k === 's') { const c = cardOf(it.id); if (c) { play('star'); star(c); } return; }
   if (it.mode === 'cards') { if (k === ' ' || (k === 'enter' && !it.looked)) { e.preventDefault(); play('flip'); flip(); } else if (it.looked && '123'.includes(k)) rate(+k); return; }
+  if (thinks(it)) { if (k === ' ' || k === 'enter') { e.preventDefault(); play('flip'); it.show = true; draw(); } return; }
   if (it.res) { if (k === 'enter' || k === ' ') { e.preventDefault(); play('tap'); next(); } return; }
+  if (it.mode === 'pick' && it.opts[k - 1]) return tick(it.opts[k - 1]);
   const c = cardOf(it.id); if (it.mode === 'quiz' && it.opts[k - 1]) { const t = it.opts[k - 1]; answer(C.norm(t) === C.norm(c.t), { t }); } if (it.mode === 'tf' && (k === '1' || k === 't')) answer(it.yes); if (it.mode === 'tf' && (k === '2' || k === 'f')) answer(!it.yes);
 });
