@@ -196,7 +196,7 @@ A button in Orbit's Study that opens that subject's cards. This part is a small 
 
 1. A change to `web/` is merged into `main`.
 2. GitHub runs the quick checks and puts the new version online.
-3. Comet switches to it by itself at a quiet moment, never during a round.
+3. Comet switches to it by itself at a quiet moment, never during a round. If you're in the middle of something, press <kbd>Update</kbd> when it says a newer Comet is ready.
 
 No key is saved anywhere. GitHub can update websites in the Firebase project, and the update names only Comet's address. It can't reach your saved cards or anything in Orbit's database.
 

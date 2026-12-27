@@ -215,6 +215,7 @@ function Login() {
     <button class="main" data-snd="start" disabled=${f.wait}>${f.wait ? 'One moment…' : f.make ? 'Create account' : 'Sign in'}</button><button type="button" class="line" onClick=${() => on({ make: !f.make, msg: '' })}>${f.make ? 'I have an account' : "I don't have one yet"}</button>${!f.make && html`<button type="button" class="link" onClick=${forgot}>I forgot my password</button>`}</form>`;
 }
 const Trouble = () => Store.error && html`<div class="trouble" role="alert"><span>${Store.error === 'full' ? "Today's free storage limit is used up. Your changes are kept here. Try again tomorrow." : "Something didn't save."}</span><button class="line" onClick=${Store.retry}>Try again</button></div>`;
+const Newer = () => ready() && !midway() && html`<div class="trouble" role="status"><span>A newer Comet is ready.</span><button class="line" data-snd="start" onClick=${updateNow}>Update</button></div>`;
 function Page() {
   const [k, a] = S.path.split(/\/(.*)/s), id = a && decodeURIComponent(a);
   return k === 's' && id ? html`<${Subject} id=${id}/>` : k === 'm' && id ? html`<${Deck} id=${id}/>` : k === 't' && id ? html`<${Exam} id=${id}/>` : k === 'modes' ? html`<${Modes} scope=${id || 'all'}/>` : k === 'memory' ? html`<${Memory} scope=${id || 'all'}/>` : k === 'ahead' ? html`<${Ahead}/>` : k === 'add' ? html`<${Add} mod=${id}/>` : k === 'round' ? html`<${Round}/>` : k === 'settings' ? html`<${Settings}/>` : null;
@@ -224,7 +225,7 @@ function App() {
   const st = Store.state; if (st === 'signedout') return html`<main id="main"><${Login}/></main>`;
   if (st !== 'ready') return html`<div class="wait">${st === 'offline' ? "Couldn't open Comet. Check your internet, then try again." : st === 'lost' ? 'The connection to your cards stopped.' : Store.slow ? 'Still opening. The internet seems slow…' : 'Opening…'}${(st === 'offline' || st === 'lost') && html`<button class="line" onClick=${() => location.reload()}>Try again</button>`}</div>`;
   const page = Page(), D = S.dialog && DIALOGS[S.dialog.k]();
-  return html`<div class=${'shell' + (page ? ' inside' : '')}><aside><${Home}/></aside><main id="main"><${Trouble}/>${page || (cards().length ? html`<div class="wide"><${Ahead}/></div>` : html`<div class="wide page"><p>Pick a subject on the left, or add your first cards.</p></div>`)}</main></div>${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
+  return html`<div class=${'shell' + (page ? ' inside' : '')}><aside><${Home}/></aside><main id="main"><${Trouble}/><${Newer}/>${page || (cards().length ? html`<div class="wide"><${Ahead}/></div>` : html`<div class="wide page"><p>Pick a subject on the left, or add your first cards.</p></div>`)}</main></div>${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
 }
 let queued = false;
 function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); if (Store.state === 'ready') fetchNotion(); }); }
