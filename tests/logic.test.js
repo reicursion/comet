@@ -37,6 +37,7 @@ A.deepEqual(s, { cards: [{ t: 'Etiology', m: 'The cause', cz: 'The etiology is u
 const text = [...Array(50)].map((_, i) => `Part ${i} ` + 'x'.repeat(900)).join('\n\n'), cut = C.chunks(text); A(cut.length > 1 && cut.every((x) => x.length <= 24000 && x.startsWith('Part'))); A.equal(cut.join('\n\n'), text); A.deepEqual(C.chunks('  '), []);
 A.equal(C.slides({ 'ppt/slides/slide10.xml': '<a:p><a:r><a:t>Last</a:t></a:r></a:p>', 'ppt/slides/slide2.xml': '<a:p><a:r><a:t>Mood &amp; </a:t></a:r><a:r><a:t>affect</a:t></a:r></a:p><a:p/>', 'ppt/slides/_rels/slide2.xml.rels': '' }), 'Slide 2\nMood & affect\n\nSlide 10\nLast');
 // Subjects like Orbit's
+A.deepEqual(C.terms([{ term: 'Y1 - 2nd Term' }, { term: 'Year 2, First Term' }, { term: 'Y1 - 1st Term' }, { term: 'Y3 - 1st Term', off: true }, {}], 'Y2 - 1st Term'), ['Y2 - 1st Term', 'Y1 - 2nd Term', 'Y1 - 1st Term']); A.deepEqual(C.terms([{}], 'All'), []);
 const m = C.mergeSubjects([{ id: 'x', n: 'Abnormal', c: 'orange', t: 1 }], [{ id: 'p1', n: 'abnormal ', code: 'PSY1207', term: 'Y2 - 1st Term', c: 'blue' }, { id: 'p2', n: 'Stats', term: 'Y1 - 1st Term', c: 'red' }], 'All'); A.deepEqual(m.map((x) => [x.id, x.nid, x.c]), [['x', 'p1', 'orange'], ['n-p2', 'p2', 'red']]); A(C.inTerm('Year 2, first semester', 'Y2 - 1st Term')); A(!C.inTerm('Y1 - 1st Term', 'Y2 - 1st Term')); A(C.inTerm('', 'Y2 - 1st Term'));
 A.deepEqual(C.level(1840), { n: 4, in: 340, of: 500 });
 console.log('logic ok');

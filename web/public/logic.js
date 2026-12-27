@@ -146,6 +146,12 @@ const C = (() => {
     });
     return [...out, ...notion.filter((y) => !taken.has(y.id)).map((y) => ({ id: 'n-' + y.id, n: y.n, code: y.code, term: y.term, c: y.c, nid: y.id, fresh: true, t: 0 }))];
   }
+  // The terms to choose from, newest first. The same term written in two ways is listed once, the way the current one is written.
+  function terms(list, now) {
+    const out = now && now !== 'All' ? [now] : [];
+    list.forEach((x) => { if (x.term && !x.off && !out.some((t) => inTerm(x.term, t))) out.push(x.term); });
+    return out.sort(termSort).reverse();
+  }
   const inTerm = (t, now) => now === 'All' || !t || t === now || (termKey(t) !== null && termKey(t) === termKey(now));
 
   // Study time for Orbit: one entry per subject, one after the other from when the round began, so they never overlap.
@@ -178,6 +184,6 @@ const C = (() => {
     }).filter(Boolean).join('\n\n');
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, sittings, clean, chunks, slides, level };
+  return { DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;
