@@ -83,6 +83,6 @@
   // Signing out also clears the copy kept on this device, so it waits until everything is synced.
   async function signOut() {
     if (pending) return false; stops.forEach((f) => f()); stops = [];
-    await auth.signOut(); await db.terminate(); await db.clearPersistence().catch(() => {}); location.hash = ''; location.reload(); return true;
+    await auth.signOut(); await db.terminate(); await db.clearPersistence().catch(() => {}); try { sessionStorage.removeItem('notes'); } catch { /* fine */ } location.hash = ''; location.reload(); return true;
   }
 })();

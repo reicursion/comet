@@ -1,6 +1,9 @@
 // Adding cards: from notes or a file through Gemini, or typed by hand. Nothing is saved until you press Save.
 const A = { sub: '', mod: '', way: 'notes', text: '', files: [], wait: '', bar: 0, log: [], msg: '', detail: '', list: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
-const adds = (p) => { Object.assign(A, p); draw(); };
+// Pasted notes stay in this tab until they become cards, so a reload doesn't lose them.
+const draft = { get: () => { try { return sessionStorage.getItem('notes') || ''; } catch { return ''; } }, set: (t) => { try { t ? sessionStorage.setItem('notes', t) : sessionStorage.removeItem('notes'); } catch { /* not kept */ } } };
+A.text = draft.get();
+const adds = (p) => { Object.assign(A, p); if ('text' in p) draft.set(p.text); draw(); };
 const WHYNOT = { setup: "Making cards from notes isn't switched on yet. You can still type cards yourself.", fresh: 'Google is still switching Gemini on for Comet. Your notes stay here, try again in about 10 minutes.', blocked: "Google didn't accept the request from Comet. Your notes stay here.", busy: 'Gemini is having trouble right now. Your notes stay here, try again in a few minutes.', offline: "You're offline. Your notes stay here, try again when you're back online.", limit: "Today's free turns with Gemini look used up, or it's very busy. Your notes stay here. Try again in a few minutes, or tomorrow.", big: 'That PDF is over 14 MB. Split it, or save it smaller, then try again.', empty: "There's no text to read in that. If the slides are pictures, save them as a PDF first.", file: "That file couldn't be opened. Use a PDF, a .pptx, or a text file.", odd: "Gemini's answer didn't come through properly. Please try again." };
 // One PDF or PowerPoint at a time, or as many notes as you like.
 function pickFiles(l) { const notes = l.every((f) => /\.(md|txt)$/i.test(f.name)); adds(notes || (l.length === 1 && /\.(pdf|pptx)$/i.test(l[0].name)) ? { files: l, msg: '' } : { files: [], msg: l.length > 1 ? 'Pick one PDF or PowerPoint at a time, or several notes.' : WHYNOT.file }); }
