@@ -13,7 +13,7 @@
 Comet is a flashcard app for daily studying. It turns your own class notes into cards, lets you study them in different ways, and brings each card back before you forget it. It's a separate app that works with [Orbit](https://hello-orbit.web.app)'s Study tab.
 
 > [!IMPORTANT]
-> **Comet isn't built yet.** This page describes the plan, and the pictures are sample screens. See [the full plan](https://claude.ai/artifact/1RWtAPcjTBJ1EADqKsjc6F) and [the screens you can tap through](https://claude.ai/artifact/MvK58KneT5GPQDJ6S2Pv6N).
+> **The first version is built, but not online yet.** Its web address and Gemini still have to be [switched on once](#first-setup-).
 
 ## Contents
 
@@ -35,9 +35,10 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 </details>
 <details><summary><b>For building the app</b></summary>
 
-- [What gets built first](#what-gets-built-first-)
+- [What comes next](#what-comes-next-)
 - [How this repository is organized](#how-this-repository-is-organized-)
-- [How updates will go live](#how-updates-will-go-live-)
+- [How updates go live](#how-updates-go-live-)
+- [First setup](#first-setup-)
 
 </details>
 
@@ -54,6 +55,8 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 - **Missed cards** come back in the same round, so you get another try.
 - **Questions get harder as you learn.** A new card starts with choices to pick from. Once you know it, you type the answer.
 - **Stars:** star a card anywhere, even in the middle of a round, and study only those later.
+- **Keyboard:** <kbd>Space</kbd> flips, the numbers answer, <kbd>Enter</kbd> goes on and <kbd>S</kbd> stars.
+- **No internet?** Comet still opens, and what you answer syncs later. Making cards needs internet.
 - **Missed a few days?** Nothing piles up. The next round is still 10 cards, with the most useful ones first.
 
 There are no hearts, streaks or leaderboards.
@@ -78,6 +81,8 @@ Study a subject, a module, an exam or your starred cards in any of these:
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
 
+**Cards that don't fit a mode** are left out of it. Fill in the blank, for example, needs a sentence with the term in it. You can add one by tapping the card.
+
 **Typed answers** don't mind capital letters or small typos. If you were right but it says wrong, press <kbd>I was right</kbd>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -89,7 +94,7 @@ Study a subject, a module, an exam or your starred cards in any of these:
 Comet estimates how well you remember each card and brings it back shortly before you'd forget it. A card you know well comes back after longer and longer gaps. One you miss comes back soon.
 
 - **The curve** shows how much you'd likely remember today, and how that changes with and without reviews.
-- **Fading first:** the modules you're closest to forgetting are at the top, with one button to review them.
+- **Fading first:** the modules you're closest to forgetting are at the top, and <kbd>Review the fading ones</kbd> starts a round with them.
 
 The numbers are estimates, and they get better the more you answer. They come from [FSRS](https://github.com/open-spaced-repetition), a free and open method for timing reviews.
 
@@ -99,7 +104,8 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 - **Tap a bar** to see that day's cards by subject.
 - **Time** is estimated too, from how fast you usually answer.
-- **Heavy days are evened out.** Cards from a day you skipped are spread over the days ahead.
+- **New cards** count too, up to 10 a day.
+- **Heavy days are evened out** a little, so reviews don't all land on the same day.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -107,12 +113,13 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/exams-dark.webp"><img src="docs/readme/exams-light.webp" width="620" alt="The modules in a subject and an exam, with sample cards"></picture></p>
 
-1. Open a subject and add a folder for each **module** or chapter.
-2. Add a **quiz or exam** with its name and date.
+1. Open a subject and press <kbd>+</kbd> beside Modules to add a folder for each **module** or chapter.
+2. Press <kbd>+</kbd> beside Quizzes and exams. Type a name and day, or tap one from Orbit's Countdown.
 3. Tick the modules it covers. Now you can study only those cards.
 
 - A module can be in more than one quiz or exam. Its cards are never copied.
-- After the date passes, the quiz or exam moves out of the way. The modules and cards stay.
+- In the two weeks before it, its cards come up first in your rounds.
+- After the date passes, the quiz or exam moves to Past ones. The modules and cards stay.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -123,18 +130,20 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 Write your notes the way you already do. You don't need to mark or format anything.
 
 1. Pick the subject and module.
-2. Choose where the cards come from.
+2. Choose <kbd>Notes</kbd>, <kbd>File</kbd> or <kbd>Type</kbd>.
 3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards.
-4. Check them, fix or remove any, and save.
+4. Untick or fix any, then save. Repeats are left out for you.
 
 | Your notes | How to add them |
 | --- | --- |
-| **Obsidian** | Pick one or more note files, or paste the text |
-| **PDF** | Pick the file |
+| **Obsidian** | Paste the text, or pick one or more note files (.md) |
+| **PDF** | Pick the file, up to 14 MB |
 | **PowerPoint** | Pick the file. If the slides are mostly pictures, save them as a PDF first |
 | **Anything else** | Type the card yourself |
 
-**Pictures** are optional, on either side of a card. Take a photo, choose a file or paste a screenshot.
+**Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot.
+
+**To change a card**, open its module and tap it. You can also move it to another module or delete it. A module holds up to 500 cards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -145,7 +154,8 @@ Write your notes the way you already do. You don't need to mark or format anythi
 - **EXP:** 10 for a right answer and 5 for trying, in every mode.
 - **Levels** never go down, even after days away.
 - **Sounds:** every part of the app has its own, and everyday taps are quieter than answers.
-- **Want it quiet?** On each device, choose all sounds, only answers and rounds, or none.
+- **Want it quiet?** In <kbd>Settings</kbd>, choose <kbd>All</kbd>, <kbd>Only rounds</kbd> or <kbd>None</kbd> for each device.
+- **Don't want EXP?** You can hide it in <kbd>Settings</kbd>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -153,13 +163,13 @@ Write your notes the way you already do. You don't need to mark or format anythi
 
 - **One account:** you sign in with your Orbit email and password.
 - **Subjects** are the ones in Orbit's Study, with the same short names and colors.
-- **Study time:** each round is added to Study's Stats under its subject.
-- **Exam dates** come from Orbit's Countdown.
-- **A button in Study** opens that subject's cards. This part needs a small Orbit update.
+- **Study time:** each round is added to Study's Stats under its subject. If Orbit's study timer is running, that already counts it, so it isn't added twice.
+- **Exam dates** can follow Orbit's Countdown. Change the date there and Comet follows.
 
 ## Privacy <img src="docs/readme/icon-lock.svg" width="26" alt="">
 
 - Your cards are saved in your own account, not in this repository.
+- Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
 - Notes go to Gemini only when you press <kbd>Make cards</kbd>.
 - Never put notes, class files, keys or personal entries in this repository.
 
@@ -168,25 +178,35 @@ Write your notes the way you already do. You don't need to mark or format anythi
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## What gets built first <img src="docs/readme/icon-build.svg" width="26" alt="">
+## What comes next <img src="docs/readme/icon-build.svg" width="26" alt="">
 
-1. **First version:** subjects from Orbit, modules, quizzes and exams, cards from your notes and files, every mode, pictures, stars, the forgetting curve, cards ahead, sounds and EXP, and time in Orbit's Stats.
-2. **More from Orbit:** the button in Study, exam dates filled in from the Countdown, and more of an exam's cards as it gets closer.
+A button in Orbit's Study that opens that subject's cards. This part is a small Orbit update.
 
 ## How this repository is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 
 | Folder | What's in it |
 | --- | --- |
-| `docs/screens/` | The source of the sample screens |
-| `docs/readme/` | The pictures on this page |
-| `web/` | The app itself, once it's built |
+| `web/public/` | The app itself |
+| `web/` | The setup and update scripts |
+| `tests/` | The checks. `tests/run.sh` runs all of them on a practice database |
+| `docs/readme/` | The pictures on this page. `tests/run.sh pictures` retakes the screens |
+| `docs/screens/` | The source of the first sample screens |
 
-## How updates will go live <img src="docs/readme/icon-update.svg" width="26" alt="">
+## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. A change to `web/` is merged into `main`.
-2. GitHub runs the checks and puts the new version online, the same way as Orbit.
+2. GitHub runs the quick checks and puts the new version online.
+3. Comet switches to it by itself at a quiet moment, never during a round.
 
-This gets set up when the first version is ready. GitHub will only be able to update Comet's website, not your saved cards or Orbit.
+No key is saved anywhere. GitHub can update websites in the Firebase project, and the update names only Comet's address. It can't reach your saved cards or anything in Orbit's database.
+
+## First setup <img src="docs/readme/icon-build.svg" width="26" alt="">
+
+Only once, in [Google Cloud Shell](https://shell.cloud.google.com/?project=orbit-94510):
+
+1. Upload [`web/setup-comet.sh`](web/setup-comet.sh).
+2. Run `bash setup-comet.sh`. It makes the web address, connects this repository and turns on Gemini's free tier.
+3. Send Claude the last line it prints.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
