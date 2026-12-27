@@ -1,0 +1,73 @@
+// Adding cards: from notes or a file through Gemini, or typed by hand. Nothing is saved until you press Save.
+const A = { sub: '', mod: '', way: 'notes', text: '', file: null, wait: '', msg: '', list: null, same: 0, short: false, t: '', m: '', pic: '', ps: '' };
+const adds = (p) => { Object.assign(A, p); draw(); };
+const WHYNOT = { setup: "Making cards from notes isn't switched on yet. You can still type cards yourself.", offline: "You're offline. Your notes stay here, try again when you're back online.", limit: "Today's free turns with Gemini look used up, or it's very busy. Your notes stay here. Try again in a few minutes, or tomorrow.", big: 'That PDF is over 14 MB. Split it, or save it smaller, then try again.', empty: "There's no text to read in that. If the slides are pictures, save them as a PDF first.", file: "That file couldn't be opened. Use a PDF, a .pptx, or a text file.", odd: "Gemini's answer didn't come through properly. Please try again." };
+async function make() {
+  if (A.wait) return; const from = A.way === 'file' ? { file: A.file } : { text: A.text }; adds({ wait: 'Reading…', msg: '' });
+  try {
+    const { list, short } = await makeCards(from, (i, n) => adds({ wait: n > 1 ? `Reading part ${i + 1} of ${n}…` : 'Making cards…' })), out = C.clean(list, A.mod && deck(A.mod) ? Object.values(deck(A.mod).cards) : []);
+    if (!out.cards.length) return adds({ wait: '', msg: out.same ? 'Every card it found is already in this module.' : "It didn't find anything to make cards from." });
+    play('make'); adds({ wait: '', list: out.cards.map((c) => ({ ...c, on: true, k: uid() })), same: out.same, short: !!short }); document.getElementById('main')?.scrollTo(0, 0);
+  } catch (e) { play('almost'); adds({ wait: '', msg: WHYNOT[e?.why] || WHYNOT.odd }); }
+}
+const room = (mod) => FULL - Object.keys(deck(mod)?.cards || {}).length;
+// Cards keep the order they were made in: their ids sort by time.
+let made = 0; const cardId = () => Date.now().toString(36) + (made++ % 1296).toString(36).padStart(2, '0') + Math.random().toString(36).slice(2, 5);
+function saveCards(list) {
+  if (!A.mod || !deck(A.mod)) { adds({ msg: 'Pick a module first.' }); return false; } if (list.length > room(A.mod)) { adds({ msg: `A module holds ${FULL} cards. This one has room for ${Math.max(0, room(A.mod))} more, so make another module for the rest.` }); return false; }
+  Store.put('cometDecks', A.mod, { cards: Object.fromEntries(list.map((c) => [cardId(), c])) }); play('save'); return true;
+}
+function saveMade() { const l = A.list.filter((c) => c.on && c.t.trim() && c.m.trim()).map(({ t, m, cz, q }) => ({ t: t.trim(), m: m.trim(), ...(cz ? { cz } : {}), ...(q ? { q: 1 } : {}) })); if (!l.length || !saveCards(l)) return; const mod = A.mod; adds({ list: null, text: '', file: null, msg: '', same: 0 }); swapTo('m/' + mod); toast(`${many(l.length, 'card')} saved`); }
+function saveTyped() {
+  const t = A.t.trim(), m = A.m.trim(); if (!t || !m) return adds({ msg: 'Fill in both sides.' }); const id = A.pic && uid();
+  if (saveCards([{ t, m, ...(id ? { pic: id, ...(A.ps ? { ps: 1 } : {}) } : {}) }])) { if (id) Store.savePic(id, A.pic); adds({ t: '', m: '', pic: '', ps: '', msg: '' }); toast('Card saved'); document.getElementById('card-t')?.focus(); }
+}
+
+// Pictures are made small on the device before they are saved.
+async function shrink(file) {
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url; try { await img.decode(); } catch { throw 0; } finally { URL.revokeObjectURL(url); }
+  for (const [side, q] of [[1000, 0.8], [1000, 0.6], [800, 0.6], [600, 0.55], [400, 0.5]]) {
+    const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); const out = c.toDataURL('image/jpeg', q); if (out.length < 245000) return out;
+  } throw 0;
+}
+const PicPick = ({ img, ps, on }) => { const [bad, setBad] = useState(false); return html`<div class="stack"><b>Picture</b>${img && html`<img class="shot" src=${img} alt="The picture you added"/><div class="pick" style="--n:2" role="group" aria-label="Where the picture shows"><button type="button" aria-pressed=${!ps} onClick=${() => on({ ps: '' })}>With the question</button><button type="button" aria-pressed=${!!ps} onClick=${() => on({ ps: 1 })}>With the answer</button></div>`}<div class="two"><label class="line file"><${Icon} n="pic"/>${img ? 'Change' : 'Add a picture'}<input type="file" accept="image/*" onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { on({ img: await shrink(f) }); setBad(false); play('save'); } catch { setBad(true); } }}/></label>${img && html`<button type="button" class="line" data-snd="drop" onClick=${() => on({ img: '' })}>Remove</button>`}</div>${bad && html`<p role="alert">That picture couldn't be opened. Try a JPG or PNG.</p>`}</div>`; };
+
+function Where() {
+  const list = subsNow(), mods = decksOf(A.sub), [n, setN] = useState(''), [fresh, setFresh] = useState(false), typing = fresh || (A.sub && !mods.length);
+  const add = () => { if (!n.trim()) return; play('save'); const id = newDeck(A.sub, n.trim()); setN(''); setFresh(false); adds({ mod: id, msg: '' }); };
+  return html`<div class="fields"><label class="stack"><b>Subject</b><select id="add-sub" value=${A.sub} onChange=${(e) => { setFresh(false); adds({ sub: e.target.value, mod: decksOf(e.target.value).at(-1)?.id || '', msg: '' }); }}><option value="" disabled>Pick a subject</option>${list.map((x) => html`<option value=${x.id}>${subName(x.id)}</option>`)}</select></label>
+    ${A.sub && (typing ? html`<div class="stack"><label for="add-mod-n"><b>New module</b></label><div class="with"><input id="add-mod-n" autocomplete="off" placeholder="4. Mood disorders" value=${n} onInput=${(e) => setN(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}/><button type="button" class="line" data-snd="none" onClick=${add}>Add</button></div></div>` : html`<label class="stack"><b>Module</b><select id="add-mod" value=${A.mod} onChange=${(e) => { if (e.target.value === '+') setFresh(true); else adds({ mod: e.target.value, msg: '' }); }}><option value="" disabled>Pick a module</option>${mods.map((d) => html`<option value=${d.id}>${d.n}</option>`)}<option value="+">New module…</option></select></label>`)}</div>`;
+}
+function Add({ mod }) {
+  useEffect(() => { const d = mod && deck(mod); if (d) adds({ mod, sub: d.sub }); else if (!deck(A.mod)) { const l = subsNow(); adds({ mod: '', sub: l.some((x) => x.id === A.sub) ? A.sub : l.length === 1 ? l[0].id : '' }); } }, [mod]);
+  if (A.list) return html`<${Check}/>`; if (!subsNow().length) return html`<div class="page"><${Top} t="Add cards"/><${FirstSubject}/></div>`;
+  const ready = A.mod && !A.wait && (A.way === 'file' ? A.file : A.text.trim().length > 20);
+  return html`<div class="page"><${Top} t="Add cards"/><${Where}/><div class="pick" style="--n:3" role="group" aria-label="How">${[['notes', 'Notes'], ['file', 'File'], ['type', 'Type']].map(([k, n]) => html`<button aria-pressed=${A.way === k} onClick=${() => adds({ way: k, msg: '' })}>${n}</button>`)}</div>
+    ${A.way === 'notes' && html`<div class="stack"><label for="notes"><b>Paste your notes, the way you wrote them</b></label><textarea id="notes" rows="11" value=${A.text} onInput=${(e) => adds({ text: e.target.value })}></textarea></div>`}
+    ${A.way === 'file' && html`<div class="stack"><label class="drop file"><${Icon} n="spread" s="26"/><b>${A.file ? A.file.name : 'Choose a file'}</b><small>PDF, PowerPoint (.pptx) or an Obsidian note (.md)</small><input id="file" type="file" accept=".pdf,.pptx,.md,.txt,application/pdf" onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) adds(/\.(pdf|pptx|md|txt)$/i.test(f.name) ? { file: f, msg: '' } : { file: null, msg: WHYNOT.file }); }}/></label></div>`}
+    ${A.way === 'type' ? html`<form class="stack" onSubmit=${(e) => { e.preventDefault(); saveTyped(); }}><label for="card-t"><b>Term or answer</b></label><input id="card-t" autocomplete="off" value=${A.t} onInput=${(e) => adds({ t: e.target.value })}/><label for="card-m"><b>Meaning or question</b></label><textarea id="card-m" rows="3" value=${A.m} onInput=${(e) => adds({ m: e.target.value })}></textarea><${PicPick} img=${A.pic} ps=${A.ps} on=${(p) => adds('img' in p ? { pic: p.img } : p)}/>${A.msg && html`<p role="alert">${A.msg}</p>`}<button class="main" data-snd="none" disabled=${!A.mod}>Save card</button></form>`
+      : html`${A.msg && html`<p role="alert">${A.msg}</p>`}<div class="foot"><button class="main" data-snd="start" disabled=${!ready} onClick=${make}>${A.wait || 'Make cards'}</button><small>Your ${A.way === 'file' ? 'file goes' : 'notes go'} to Google's Gemini on its free plan, and Google may use what is sent. Only class material, nothing personal.</small></div>`}</div>`;
+}
+function Check() {
+  const n = A.list.filter((c) => c.on).length, edit = (k, p) => adds({ list: A.list.map((c) => c.k === k ? { ...c, ...p } : c) });
+  return html`<div class="page"><div class="top"><h1>Check the cards</h1></div><p>${A.short ? 'Gemini stopped partway, so these cover the first part. ' : ''}${A.same ? `${many(A.same, 'repeat')} left out. ` : ''}Untick what you don't want, and fix the words if needed.</p><${Where}/>
+    <div class="made">${A.list.map((c) => html`<div class=${'makecard' + (c.on ? '' : ' out')} key=${c.k}><label class="tickbox"><input type="checkbox" aria-label=${'Keep ' + c.t} checked=${c.on} onChange=${() => edit(c.k, { on: !c.on })}/></label><div class="grow"><textarea rows=${Math.ceil(c.t.length / 34) || 1} class="b" aria-label="Term or answer" value=${c.t} onInput=${(e) => edit(c.k, { t: e.target.value })}></textarea><textarea rows=${Math.ceil(c.m.length / 32) || 1} aria-label="Meaning or question" value=${c.m} onInput=${(e) => edit(c.k, { m: e.target.value })}></textarea></div></div>`)}</div>${A.msg && html`<p role="alert">${A.msg}</p>`}
+    <div class="foot"><button class="main" data-snd="none" disabled=${!n || !A.mod} onClick=${saveMade}>Save ${many(n, 'card')}</button><button class="line" data-snd="back" onClick=${() => adds({ list: null, msg: '' })}>Back to my ${A.way === 'file' ? 'file' : 'notes'}</button></div></div>`;
+}
+
+// Changing one card
+function editCard(c) { set({ dialog: { k: 'card', id: c.id, mod: c.mod, to: c.mod, t: c.t, m: c.m, cz: c.cz || '', ps: c.ps || '', old: c.pic || '', img: '' } }); if (c.pic) Store.pic(c.pic).then((img) => { if (S.dialog?.id === c.id && !S.dialog.touched) onD({ img }); }, () => {}); }
+function CardDialog() {
+  const e = S.dialog, raw = () => Store.lists.cometDecks.get(e.mod)?.cards?.[e.id];
+  const save = () => {
+    const t = e.t.trim(), m = e.m.trim(), was = raw(); if (!t || !m) { onD({ bad: 'Fill in both sides.' }); return false; } if (!was) return; if (e.to !== e.mod && room(e.to) < 1) { onD({ bad: `That module already has ${FULL} cards.` }); return false; }
+    const p = { t, m, cz: e.cz.trim() || null, ps: e.ps && (e.img || e.old) ? 1 : null }; if (e.touched) { const id = e.img ? uid() : null; if (id) Store.savePic(id, e.img); if (e.old) Store.dropPic(e.old); p.pic = id; }
+    play('save'); if (e.to === e.mod) return void Store.put('cometDecks', e.mod, { cards: { [e.id]: p } });
+    const whole = { ...was, ...p }; Object.keys(whole).forEach((k) => { if (whole[k] === null) delete whole[k]; }); Store.put([['cometDecks', e.to, { cards: { [e.id]: whole } }], ['cometDecks', e.mod, { cards: { [e.id]: null } }]]); toast(`Moved to ${deck(e.to).n}`);
+  };
+  const drop = () => { const was = raw(); if (!was) return; shut(); Store.put('cometDecks', e.mod, { cards: { [e.id]: null } }); toast('Card deleted', () => Store.put('cometDecks', e.mod, { cards: { [e.id]: was } }), () => was.pic && Store.dropPic(was.pic)); };
+  return html`<${Dialog} label="Card" onSubmit=${save}><label for="ed-t"><b>Term or answer</b></label><textarea id="ed-t" rows="2" value=${e.t} onInput=${(ev) => onD({ t: ev.target.value })}></textarea><label for="ed-m"><b>Meaning or question</b></label><textarea id="ed-m" rows="4" value=${e.m} onInput=${(ev) => onD({ m: ev.target.value })}></textarea><label for="ed-cz"><b>Sentence for fill in the blank</b></label><textarea id="ed-cz" rows="2" placeholder="Optional. Include the term in it" value=${e.cz} onInput=${(ev) => onD({ cz: ev.target.value })}></textarea>
+    <${PicPick} img=${e.img} ps=${e.ps} on=${(p) => onD('img' in p ? { img: p.img, touched: true } : p)}/><label class="stack"><b>Module</b><select id="ed-mod" value=${e.to} onChange=${(ev) => onD({ to: ev.target.value })}>${subsNow().map((s) => decksOf(s.id).length > 0 && html`<optgroup label=${subName(s.id)}>${decksOf(s.id).map((d) => html`<option value=${d.id}>${d.n}</option>`)}</optgroup>`)}</select></label>
+    ${e.bad && html`<p role="alert">${e.bad}</p>`}<button class="main" data-snd="none">Save</button><button type="button" class="line" data-snd="drop" onClick=${drop}><${Icon} n="trash"/>Delete card</button><//>`;
+}
