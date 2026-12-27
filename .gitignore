@@ -1,0 +1,7 @@
+.DS_Store
+*.log
+node_modules/
+*.zip
+web/public/config.json
+gha-creds-*.json
+.env*

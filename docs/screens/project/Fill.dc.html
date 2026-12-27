@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fill in the blank</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#37352f}a:hover{color:#8f3f57}
+button:focus-visible,a:focus-visible{outline:2px solid #cc7b91;outline-offset:2px}
+</style>
+</helmet>
+<div ref="{{ root }}" style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #37352f; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; line-height: 1.45; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px"><a data-snd="back" href="Modes.dc.html" aria-label="Back" style="box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-decoration: none; padding: 0; margin-left: -12px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M15 5l-7 7 7 7"/></svg></a><h1 style="margin: 0; font-size: 17px; font-weight: 600; flex: 1">3 of 10</h1><button onClick="{{ star }}" data-snd="star" aria-label="Star this card" aria-pressed="{{ on }}" style="box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-decoration: none; padding: 0; margin-right: -10px"><sc-if value="{{ on }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#cc7b91" stroke="#cc7b91" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></sc-if><sc-if value="{{ off }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6f6e69" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></sc-if></button></div><div style="height: 6px; border-radius: 3px; background: #e3e2de"><div style="height: 6px; width: 30%; border-radius: 3px; background: #cc7b91"></div></div><h2 style="margin: 20px 0 8px; font-size: 20px; line-height: 1.5; font-weight: 600">The <span style="display: inline-block; width: 110px; border-bottom: 2px solid #cc7b91" role="img" aria-label="blank"></span> of a disorder is its cause or origin.</h2>
+<label style="display: flex; flex-direction: column; gap: 8px; font-weight: 500">Your answer<input value="{{ v }}" onChange="{{ type }}" autocomplete="off" style="box-sizing: border-box; width: 100%; font: inherit; color: inherit; border: 1px solid #d3d2cd; border-radius: 8px; padding: 12px; background: #fff; min-height: 52px; font-size: 17px"></label>
+<div style="flex: 1"><sc-if value="{{ right }}" hint-placeholder-val="{{ false }}"><div style="background: #e3efe7; border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="flex: 1">Correct</span>+10 EXP</div></sc-if><sc-if value="{{ wrong }}" hint-placeholder-val="{{ false }}"><div style="background: #f7f7f5; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; gap: 10px"><span style="flex: 1">The answer is <b>Etiology</b></span><span style="font-size: 13px">+5 for trying</span></div><button onClick="{{ mine }}" data-snd="none" style="box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; min-height: 48px; border: 1px solid #d3d2cd; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 500; padding: 0 14px; ">I was right</button></div></sc-if></div>
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}"><button onClick="{{ check }}" data-snd="none" style="box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; min-height: 52px; border: 0; background: #e6b3c0; color: #1f1d1a; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 600; padding: 0 16px; ">Check</button></sc-if><sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><a href="Done.dc.html" style="box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; min-height: 52px; border: 0; background: #e6b3c0; color: #1f1d1a; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 600; padding: 0 16px; ">Next</a></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { v: '', r: '', star: false };
+play = (k) => { try { const A = window.AudioContext || window.webkitAudioContext, a = window.cometAudio = window.cometAudio || new A(); if (a.resume) a.resume(); const now = a.currentTime + 0.01, S = { tap: [[520, 0, 0.05]], open: [[440, 0, 0.07], [587, 0.05, 0.1]], back: [[587, 0, 0.07], [440, 0.05, 0.1]], flip: [[300, 0, 0.05], [450, 0.04, 0.08]], star: [[880, 0, 0.1], [1319, 0.07, 0.22]], start: [[392, 0, 0.12], [523, 0.08, 0.12], [784, 0.16, 0.25]], make: [[523, 0, 0.15], [659, 0.07, 0.15], [880, 0.14, 0.15], [1175, 0.21, 0.35]], save: [[587, 0, 0.12], [880, 0.09, 0.25]], drop: [[350, 0, 0.07], [233, 0.05, 0.12]], almost: [[494, 0, 0.12], [554, 0.09, 0.2]], yes: [[660, 0, 0.25], [990, 0.09, 0.3]], no: [[330, 0, 0.2], [277, 0.13, 0.28]], done: [[523, 0, 0.28], [659, 0.11, 0.28], [784, 0.22, 0.28], [1047, 0.33, 0.45]] }; const loud = ['yes', 'no', 'done', 'make', 'start', 'almost'].includes(k) ? 0.16 : 0.07; S[k].forEach(([f, t, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + t); g.gain.exponentialRampToValueAtTime(loud, now + t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, now + t + d); o.connect(g); g.connect(a.destination); o.start(now + t); o.stop(now + t + d + 0.02); }); } catch (e) {} };
+root = (el) => { if (!el || el.cometOn) return; el.cometOn = true; el.addEventListener('click', (e) => { const b = e.target.closest('button, a, select, input[type=checkbox]'); if (!b) return; const k = b.dataset.snd || (b.tagName === 'A' ? 'open' : 'tap'); if (k !== 'none') this.play(k); }, true); };
+vals() {
+const play = (k) => this.play(k);
+const s = this.state, clean = (x) => x.toLowerCase().replace(/[^a-z]/g, '');
+return { v: s.v, type: (e) => { if (!s.r) this.setState({ v: e.target.value }); }, check: () => { const k = clean(s.v) === 'etiology' ? 'yes' : 'no'; play(k); this.setState({ r: k }); }, mine: () => { play('yes'); this.setState({ r: 'yes' }); }, right: s.r === 'yes', wrong: s.r === 'no', ask: !s.r, done: !!s.r, on: s.star, off: !s.star, star: () => this.setState({ star: !s.star }) };
+}
+renderVals() { return { ...this.vals(), root: this.root }; }
+}
+</script>
+</body>
+</html>
