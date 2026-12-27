@@ -1,10 +1,12 @@
 // A round: up to ten cards, one after the other, in one mode or a mix. Missed cards come back before it ends.
 let R = null;
+// The order the cards have in their modules, subject by subject. With whole, the ones answered today still go last.
+function inOrder(list, whole) { const at = new Map(subs().list.flatMap((s) => decksOf(s.id)).map((d, i) => [d.id, i])), last = (c) => whole && c.l && dayOf(c.l) === today() ? 1 : 0; return [...list].sort((a, b) => last(a) - last(b) || (at.get(a.mod) ?? 1e4) - (at.get(b.mod) ?? 1e4) || (a.id < b.id ? -1 : 1)); }
 // With whole, a round has every card instead of ten. The ones already answered today go last, so stopping halfway loses nothing.
 function startRound(scope, mode, starred = false, whole = false) {
   const now = Date.now(), pool = cards(); let all = within(scope, starred); if (!all.length) return; leaveRound();
   if (['fill', 'quiz', 'tf'].includes(mode)) { const fit = all.filter((c) => C.can(mode, c, pool.filter((x) => x.sub === c.sub))); if (fit.length) all = fit; }
-  const list = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near });
+  const picked = whole ? C.shuffle(all).map((c) => [c, c.l && dayOf(c.l) === today() ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((x) => x[0]) : scope.startsWith('x:') ? [...all].filter((c) => c.r).sort((a, b) => C.recall(a, now) - C.recall(b, now)).slice(0, C.ROUND) : C.pick(all, now, { isDue, near }), list = mine().order ? inOrder(picked, whole) : picked;
   R = { scope, mode, starred, whole, start: now, seen: now, log: [], got: 0, soon: 0, xp: 0, from: mine().xp || 0, i: 0, n: list.length, done: false, saved: 0 };
   if (mode === 'match') R.pairs = pairsOf(list); else R.items = list.map((c) => ask(c, mode, pool));
   if (S.path === 'round') { document.getElementById('main')?.scrollTo(0, 0); draw(); } else go('round');
