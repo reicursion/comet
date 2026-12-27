@@ -232,7 +232,7 @@ function App() {
   const st = Store.state; if (st === 'signedout') return html`<main id="main"><${Login}/></main>`;
   if (st !== 'ready') return html`<div class="wait">${st === 'offline' ? "Couldn't open Comet. Check your internet, then try again." : st === 'lost' ? 'The connection to your cards stopped.' : Store.slow ? 'Still opening. The internet seems slow…' : 'Opening…'}${(st === 'offline' || st === 'lost') && html`<button class="line" onClick=${() => location.reload()}>Try again</button>`}</div>`;
   const page = Page(), D = S.dialog && DIALOGS[S.dialog.k]();
-  return html`<div class=${'shell' + (page ? ' inside' : '')}><aside><${Home}/></aside><main id="main"><${Trouble}/><${Newer}/>${page || (cards().length ? html`<div class="wide"><${Ahead}/></div>` : html`<div class="wide page"><p>Pick a subject on the left, or add your first cards.</p></div>`)}</main></div>${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
+  return html`<div class=${'shell' + (page ? ' inside' : '')}><aside><${Home}/></aside><main id="main"><${Trouble}/><${Newer}/>${page || (cards().length ? html`<div class="wide"><${Ahead}/></div>` : html`<div class="wide page"><p>Pick a subject on the left, or add your first cards.</p></div>`)}</main></div><${Making}/>${D && html`<${D} key=${S.dialog.k + (S.dialog.id || '')}/>`}<${Toast}/>`;
 }
 let queued = false;
 function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); if (Store.state === 'ready') fetchNotion(); }); }
