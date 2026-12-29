@@ -62,4 +62,15 @@ A.deepEqual(C.level(1840), { n: 4, in: 340, of: 500 });
   A.equal(q.length, 2); A.equal(q[0].o.length, 4); A.equal(q[0].o[q[0].a], 'Hypersomnia'); A.deepEqual([q[0].k, q[0].q, q[0].p], ['case', 'Ana sleeps 10 hours. What is it?', 'Sleep']); A(C.graded(q[0], q[0].a) && !C.graded(q[0], undefined) && !C.graded(q[0], (q[0].a + 1) % 4)); A(C.graded(q[1], 'insomia') && !C.graded(q[1], ''));
   A.deepEqual(C.likely([{ topic: 'B', chance: 1, reason: 'r' }, { topic: 'A', chance: 9 }, { topic: 'a', chance: 2 }, { question: 'x', topic: 'C' }]), [{ n: 'A', s: 3, w: '' }, { n: 'B', s: 1, w: 'r' }]);
   const P = (ok) => ({ ok, qs: Array(10) }); A.equal(C.estimate([P(5)]), 50); A.equal(C.estimate([P(0), P(4), P(6), P(8)]), 67); }
+// Higher exam retention, leech detection, confusable pairs, stratified sampling, and DOCX
+{ const base = { r: 4, s: 25, d: 5, l: at - 25 * D, due: at, x: 0 };
+  A(C.review(base, 3, at, null, true).due < C.review(base, 3, at, null, false).due, 'higher exam retention tightens interval');
+  A(!C.leech({ b: 3 })); A(C.leech({ b: 4 }));
+  const m1 = C.confused({ t: 'Dopamine' }, 'Serotonin'), m2 = C.confused({ t: 'Dopamine', mix: m1 }, 'Serotonin');
+  A.deepEqual(C.topMix({ mix: m2 }), { t: 'Serotonin', n: 2 }); A.equal(C.confused({ t: 'Dopamine' }, 'dopamine'), null);
+  const q = C.question({ t: 'Dopamine', m: 'Reward', mod: 'm', mix: m2 }, 'quiz', [{ t: 'A', m: '1', mod: 'm' }, { t: 'B', m: '2', mod: 'm' }, { t: 'C', m: '3', mod: 'm' }, { t: 'D', m: '4', mod: 'm' }], rnd);
+  A(q.opts.includes('Serotonin'), 'confused term prioritized as distractor');
+  const big = [...Array(200)].map((_, i) => ({ id: 'a' + i, mod: 'm1', i: i === 0 ? 1 : 0 })).concat([...Array(200)].map((_, i) => ({ id: 'b' + i, mod: 'm2', star: i === 0 })));
+  const samp = C.sampleExam(big, 100); A.equal(samp.length, 100); A(samp.some((x) => x.mod === 'm1') && samp.some((x) => x.mod === 'm2')); A(samp.some((x) => x.id === 'a0') && samp.some((x) => x.id === 'b0'));
+  A.equal(C.docx({ 'word/document.xml': '<w:p><w:r><w:t>Hello &amp; </w:t></w:r><w:r><w:t>world</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>' }), 'Hello & world\nNext'); }
 console.log('logic ok');
