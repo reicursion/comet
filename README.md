@@ -52,8 +52,8 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 2. Try to answer before you look. The choices wait until you press <kbd>Show options</kbd>.
 3. Press <kbd>Next 10 cards</kbd> to go on until everything ready is done, or <kbd>Stop here</kbd>.
 
-- **Jump back in** on Home has the modules you studied last. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
-- **Four tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd> and <kbd>Stats</kbd>. On a laptop they're on the left.
+- **Jump back in** on Home has the modules you studied last, with a due-today count when reviews are waiting. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
+- **Four tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd> and <kbd>Stats</kbd>. On a laptop they sit in a collapsible icon rail on the left (collapsed by default, with a button at the bottom to expand labels). Your Level and a quick search bar (<kbd>/</kbd>) sit at the top of Home, along with a 14-day FSRS memory curve once you've studied some cards. Prefer the classic layout? Turn off <kbd>New layout (beta)</kbd> in <kbd>Settings</kbd>.
 - **Want the whole deck?** Press <kbd>Modes</kbd> on a module, subject or exam and choose <kbd>All</kbd> at the top to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
 - **Order:** in <kbd>Modes</kbd>, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
 - **Missed cards** come back a few cards later, until you get them right. Only your first answer counts for your memory.
