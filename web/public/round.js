@@ -7,9 +7,9 @@ function fits(scope, mode, starred) {
   const all = within(scope, starred); if (mode === 'mixed' || mode === 'cards') return all; const by = {}; cards().forEach((c) => (by[c.sub] ||= []).push(c));
   const l = all.filter((c) => C.can(mode, c, by[c.sub] || [])); return l.length > (mode === 'match' ? 1 : 0) ? l : all;
 }
-// Five for a quick drill: from the topics you missed in practice tests first, then the ones closest to being forgotten.
+// Five for a quick drill: from the topics you missed or guessed in practice tests first, then the ones closest to being forgotten.
 function weakest(scope, all) {
-  const miss = {}, now = Date.now(); papersOf(scope.slice(2)).filter((p) => p.done).slice(-3).forEach((p) => p.qs.forEach((q, i) => { if (!C.graded(q, p.ans[i])) miss[C.norm(q.p)] = (miss[C.norm(q.p)] || 0) + 1; }));
+  const miss = {}, now = Date.now(); papersOf(scope.slice(2)).filter((p) => p.done).slice(-3).forEach((p) => p.qs.forEach((q, i) => { if (!C.graded(q, p.ans[i]) || p.guess?.[i]) miss[C.norm(q.p)] = (miss[C.norm(q.p)] || 0) + 1; }));
   const w = new Map(all.map((c) => [c, (c.r ? 1 - C.recall(c, now) : 0.12) + Math.min(5, miss[C.norm(topicName(c))] || 0) * 0.06 + Math.random() * 0.03 - (c.l && dayOf(c.l) === today() ? 1 : 0)])); return [...all].sort((a, b) => w.get(b) - w.get(a)).slice(0, 5);
 }
 // Still to do: cards that are ready, and ones never studied.
@@ -26,10 +26,11 @@ const ask = (c, mode, pool = cards()) => ({ id: c.id, back: false, typed: '', re
 const waiting = (n) => { const d = C.addDays(today(), n); if (R.busyOf !== cardMemo.a) { R.busyOf = cardMemo.a; R.busy = {}; cards().forEach((c) => { if (c.r) { const k = dayOf(c.due); R.busy[k] = (R.busy[k] || 0) + 1; } }); } return R.busy[d] || 0; };
 
 // Saves one answer: the card's memory and the EXP. A second try in the same round is only practice.
-function record(c, grade, again) {
+function record(c, grade, again, picked) {
   const now = Date.now(), ms = Math.min(60000, now - R.seen); R.seen = now; R.log.push({ sub: c.sub, mod: c.mod, ms }); if (again) return; (R.ids ||= new Set()).add(c.id);
   const xp = grade === 3 ? C.EXP.right : C.EXP.try, per = Math.round((mine().per || ms) * 0.95 + ms * 0.05); R.xp += xp; grade === 1 ? R.soon++ : R.got++;
-  const saves = [['cometPrefs', 'main', { xp: (mine().xp || 0) + xp, per }]]; if (cardOf(c.id)) saves.push(['cometDecks', c.mod, { cards: { [c.id]: C.review(c, grade, now, waiting) } }]); Store.put(saves);
+  const high = !!(mine().examRet && near(c) !== null), mix = grade === 1 && picked ? C.confused(c, picked) : null;
+  const saves = [['cometPrefs', 'main', { xp: (mine().xp || 0) + xp, per }]]; if (cardOf(c.id)) saves.push(['cometDecks', c.mod, { cards: { [c.id]: { ...C.review(c, grade, now, waiting, high), ...(mix ? { mix } : {}) } } }]); Store.put(saves);
 }
 const item = () => R.items[R.i];
 function next() {
@@ -39,7 +40,7 @@ function next() {
 }
 // The answer counts once you move on, so "I was right" can still change it.
 function settle(it, c) {
-  if (it.saved) return; it.saved = true; record(c, it.res.ok ? it.res.grade || 3 : 1, it.again);
+  if (it.saved) return; it.saved = true; record(c, it.res.ok ? it.res.grade || 3 : 1, it.again, !it.res.ok ? it.res.t : '');
   if (!it.res.ok) R.items.splice(Math.min(R.items.length, R.i + 4), 0, { ...ask(c, it.mode), again: true, show: true });
 }
 function answer(ok, more = {}) { const it = item(); if (it.res) return; it.res = { ok, ...more }; play(ok ? 'yes' : 'no'); draw(); }
@@ -68,11 +69,14 @@ function choose(side, id) {
   if (p.ok.length === p.a.length) { R.i++; R.seen = Date.now(); if (R.i === R.pairs.length) return finish(); } draw();
 }
 
-function Pic({ id }) {
-  const [img, setImg] = useState(null); useEffect(() => { let on = true; setImg(null); Store.pic(id).then((x) => on && setImg(x), () => on && setImg('')); return () => { on = false; }; }, [id]);
-  return img ? html`<img class="shot" src=${img} alt="Picture on this card"/>` : html`<div class="shot none">${img === null ? 'Loading the picture…' : "The picture isn't on this device. It shows when you're online."}</div>`;
+function Pic({ id, occ, reveal }) {
+  const [img, setImg] = useState(null), [open, setOpen] = useState({});
+  useEffect(() => { let on = true; setImg(null); setOpen({}); Store.pic(id).then((x) => on && setImg(x), () => on && setImg('')); return () => { on = false; }; }, [id]);
+  if (!img) return html`<div class="shot none">${img === null ? 'Loading the picture…' : "The picture isn't on this device. It shows when you're online."}</div>`;
+  if (!occ?.length) return html`<img class="shot" src=${img} alt="Picture on this card"/>`;
+  return html`<div class="occwrap"><img class="shot" src=${img} alt="Picture on this card"/>${occ.map(([x, y, w, h], i) => html`<button type="button" key=${i} class=${'occbox' + (reveal || open[i] ? ' open' : '')} aria-label=${reveal || open[i] ? `Hidden area ${i + 1} revealed` : `Reveal hidden area ${i + 1}`} style=${`left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`} onClick=${(e) => { e.stopPropagation(); setOpen((o) => ({ ...o, [i]: !o[i] })); }}>${reveal || open[i] ? '' : '?'}</button>`)}</div>`;
 }
-const Front = ({ c, side }) => c.pic && !c.ps === !side ? html`<${Pic} id=${c.pic}/>` : null;
+const Front = ({ c, side, reveal }) => c.pic && !c.ps === !side ? html`<${Pic} id=${c.pic} occ=${c.occ} reveal=${reveal ?? !!side}/>` : null;
 // The buttons under the box have keys, so a tap on one never lands on the one that replaces it.
 function Typed({ it, c, children }) {
   const ref = useRef(); useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [it]);
@@ -85,31 +89,31 @@ function Typed({ it, c, children }) {
 }
 const Exp = ({ it }) => !mine().noxp && !it.again && html`<b class="xp">+${it.res.ok && (it.res.grade || 3) === 3 ? C.EXP.right : C.EXP.try} EXP</b>`;
 // Why the answer is right, and what the one you picked really is.
-const Why = ({ it, c }) => { const n = it.res?.t && !it.res.ok && C.norm(it.res.t), x = n && cards().find((y) => y.sub === c.sub && !y.q && C.norm(y.t) === n); return html`${c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}${x && html`<div class="why"><b><${Line} s=${x.t}/></b><${Rich} s=${x.m}/></div>`}`; };
+const Why = ({ it, c }) => { const n = it.res?.t && !it.res.ok && C.norm(it.res.t), x = n && cards().find((y) => y.sub === c.sub && !y.q && C.norm(y.t) === n), oft = n && Object.entries(c.mix || {}).some(([k, v]) => C.norm(k) === n && v >= 1); return html`${c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}${x && html`<div class="why"><b><${Line} s=${x.t}/>${oft ? ' (often mixed up)' : ''}</b><${Rich} s=${x.m}/></div>`}`; };
 const Later = ({ it }) => !it.res.ok && html`<small role="status">It comes back in a few cards.</small>`;
 function Verdict({ it, c }) {
   const missed = it.asks ? it.asks.filter((_, i) => !it.hits[i]).map((x) => x.w) : [c.t], one = missed[0] || '';
-  return html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div>${!it.res.ok ? html`<span>The answer is <b>${it.asks ? missed.join(', ') : html`<${Line} s=${one}/>`}</b></span>` : !it.asks && C.norm(it.typed || c.t) !== C.norm(c.t) && html`<b><${Line} s=${c.t}/></b>`}<${Front} c=${c} side=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`;
+  return html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div>${!it.res.ok ? html`<span>The answer is <b>${it.asks ? missed.join(', ') : html`<${Line} s=${one}/>`}</b></span>` : !it.asks && C.norm(it.typed || c.t) !== C.norm(c.t) && html`<b><${Line} s=${c.t}/></b>`}<${Front} c=${c} side=${true} reveal=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`;
 }
 // Recalling first helps more than recognizing, so the choices wait behind a button.
-const Hidden = ({ it, c }) => html`<div class="asks think-first"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2></div><div class="think"><${Icon} n="bulb" s="38"/><b>Think of the answer first</b><span>Say it in your head, then check.</span></div><div class="foot"><button class="main" data-snd="flip" onClick=${() => { it.show = true; draw(); }}>Show options</button></div>`;
+const Hidden = ({ it, c }) => html`<div class="asks think-first"><${Front} c=${c} reveal=${false}/><h2 class="q"><${Rich} s=${c.m}/></h2></div><div class="think"><${Icon} n="bulb" s="38"/><b>Think of the answer first</b><span>Say it in your head, then check.</span></div><div class="foot"><button class="main" data-snd="flip" onClick=${() => { it.show = true; draw(); }}>Show options</button></div>`;
 const thinks = (it) => !it.show && !it.res && !mine().quick && (it.mode === 'quiz' || it.mode === 'pick');
 function tick(t) {
   const it = item(), c = cardOf(it.id); if (it.res || !c || it.got.includes(t) || it.bad.includes(t)) return; const ok = C.items(c.t).includes(t); (ok ? it.got : it.bad).push(t);
   if (it.got.length === it.of) answer(it.bad.length < 2, { grade: it.bad.length ? 2 : 3 }); else { play(ok ? 'yes' : 'no'); draw(); }
 }
 const VIEWS = {
-  cards: ({ it, c }) => { const back = it.back; return html`<button class="flash" data-snd="flip" onClick=${flip} aria-label=${back ? 'Flip back' : 'Show answer'}>${back ? html`<${Front} c=${c} side=${true}/><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)}/>` : html`<${Front} c=${c}/><b class="term"><${Rich} s=${askOf(c)}/></b><small>Think of the answer, then tap</small>`}</button>${it.looked && c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}
+  cards: ({ it, c }) => { const back = it.back; return html`<button class="flash" data-snd="flip" onClick=${flip} aria-label=${back ? 'Flip back' : 'Show answer'}>${back ? html`<${Front} c=${c} side=${true} reveal=${true}/><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)}/>` : html`<${Front} c=${c} reveal=${false}/><b class="term"><${Rich} s=${askOf(c)}/></b><small>Think of the answer, then tap</small>`}</button>${it.looked && c.y && html`<div class="why"><b>Why</b><${Rich} s=${c.y}/></div>`}
     <div class="foot">${it.looked ? html`<div class="three"><button class="line" data-snd="none" onClick=${() => rate(1)}>Again</button><button class="line" data-snd="none" onClick=${() => rate(2)}>Almost</button><button class="main" data-snd="none" onClick=${() => rate(3)}>Got it</button></div>` : html`<button class="line" data-snd="flip" onClick=${flip}>Show answer</button>`}</div>`; },
-  quiz: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="opts">${it.opts.map((t) => { const right = C.norm(t) === C.norm(c.t); return html`<button key=${t} data-snd="none" disabled=${!!it.res} class=${it.res ? right ? 'good' : it.res.t === t ? 'off' : '' : ''} onClick=${() => answer(right, { t })}><span class="grow"><${Line} s=${t}/></span>${it.res && right && html`${it.res.ok && html`<${Exp} it=${it}/>`}<${Icon} n="check"/>`}${it.res && !right && it.res.t === t && html`<small>Your pick</small>`}</button>`; })}</div>${it.res && html`<${Front} c=${c} side=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res && html`<button class="main" onClick=${next}>Next</button>`}</div>`,
-  pick: ({ it, c }) => { const left = it.of - it.got.length; return html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><small>Select all that apply</small><div class="opts">${it.opts.map((t) => { const got = it.got.includes(t), bad = it.bad.includes(t), shown = it.res && !got && C.items(c.t).includes(t); return html`<button key=${t} data-snd="none" disabled=${!!it.res || got || bad} class=${got || shown ? 'good' : bad ? 'meh' : ''} onClick=${() => tick(t)}><span class="grow"><${Line} s=${t}/></span>${got ? html`<${Icon} n="check"/>` : bad ? html`<small>Not this one</small>` : shown && html`<small>This one too</small>`}</button>`; })}</div>
-    <div class="between" role="status"><small>${it.res ? left ? `You found ${it.got.length} of ${it.of}` : `You found all ${it.of}` : it.got.length ? `${left} more to find` : `There are ${it.of}`}</small>${it.res && html`<${Exp} it=${it}/>`}</div>${it.res && html`<${Front} c=${c} side=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<button class="link" data-snd="none" onClick=${() => answer(false)}>Show the rest</button>`}</div>`; },
-  tf: ({ it, c }) => html`<div class="asks"><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="claim"><${Line} s=${it.claim}/></div>${it.res && html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div><span>${it.yes ? 'They belong together.' : html`It is <b><${Line} s=${c.t}/></b>`}</span><${Front} c=${c} side=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<div class="two"><button class="line" data-snd="none" onClick=${() => answer(it.yes)}>True</button><button class="line" data-snd="none" onClick=${() => answer(!it.yes)}>False</button></div>`}</div>`,
-  ident: ({ it, c }) => html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q"><${Rich} s=${c.m}/></h2><//>`,
+  quiz: ({ it, c }) => html`<div class="asks"><${Front} c=${c} reveal=${!!it.res}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="opts">${it.opts.map((t) => { const right = C.norm(t) === C.norm(c.t); return html`<button key=${t} data-snd="none" disabled=${!!it.res} class=${it.res ? right ? 'good' : it.res.t === t ? 'off' : '' : ''} onClick=${() => answer(right, { t })}><span class="grow"><${Line} s=${t}/></span>${it.res && right && html`${it.res.ok && html`<${Exp} it=${it}/>`}<${Icon} n="check"/>`}${it.res && !right && it.res.t === t && html`<small>Your pick</small>`}</button>`; })}</div>${it.res && html`<${Front} c=${c} side=${true} reveal=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res && html`<button class="main" onClick=${next}>Next</button>`}</div>`,
+  pick: ({ it, c }) => { const left = it.of - it.got.length; return html`<div class="asks"><${Front} c=${c} reveal=${!!it.res}/><h2 class="q"><${Rich} s=${c.m}/></h2><small>Select all that apply</small><div class="opts">${it.opts.map((t) => { const got = it.got.includes(t), bad = it.bad.includes(t), shown = it.res && !got && C.items(c.t).includes(t); return html`<button key=${t} data-snd="none" disabled=${!!it.res || got || bad} class=${got || shown ? 'good' : bad ? 'meh' : ''} onClick=${() => tick(t)}><span class="grow"><${Line} s=${t}/></span>${got ? html`<${Icon} n="check"/>` : bad ? html`<small>Not this one</small>` : shown && html`<small>This one too</small>`}</button>`; })}</div>
+    <div class="between" role="status"><small>${it.res ? left ? `You found ${it.got.length} of ${it.of}` : `You found all ${it.of}` : it.got.length ? `${left} more to find` : `There are ${it.of}`}</small>${it.res && html`<${Exp} it=${it}/>`}</div>${it.res && html`<${Front} c=${c} side=${true} reveal=${true}/><${Why} it=${it} c=${c}/><${Later} it=${it}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<button class="link" data-snd="none" onClick=${() => answer(false)}>Show the rest</button>`}</div>`; },
+  tf: ({ it, c }) => html`<div class="asks"><${Front} c=${c} reveal=${!!it.res}/><h2 class="q"><${Rich} s=${c.m}/></h2><div class="claim"><${Line} s=${it.claim}/></div>${it.res && html`<div class=${'verdict ' + (it.res.ok ? 'good' : 'off')} role="status"><div class="between"><b>${it.res.ok ? 'Right' : 'Not this time'}</b><${Exp} it=${it}/></div><span>${it.yes ? 'They belong together.' : html`It is <b><${Line} s=${c.t}/></b>`}</span><${Front} c=${c} side=${true} reveal=${true}/><${Later} it=${it}/></div><${Why} it=${it} c=${c}/>`}</div><div class="foot">${it.res ? html`<button class="main" onClick=${next}>Next</button>` : html`<div class="two"><button class="line" data-snd="none" onClick=${() => answer(it.yes)}>True</button><button class="line" data-snd="none" onClick=${() => answer(!it.yes)}>False</button></div>`}</div>`,
+  ident: ({ it, c }) => html`<${Typed} it=${it} c=${c}><${Front} c=${c} reveal=${!!it.res}/><h2 class="q"><${Rich} s=${c.m}/></h2><//>`,
   fill: ({ it, c }) => {
     const Gap = (i, w) => { const at = it.asks.findIndex((x) => x.n === i); if (at < 0) return html`<mark>${w}</mark>`; const past = at < it.k || it.res; return html`<span class=${'gap ' + (past ? it.hits[at] ? 'good' : 'off' : at === it.k ? 'now' : '')}>${past ? w : ''}</span>`; };
-    if (it.side === 'cz') { const [a, b] = C.blank(c) || [c.m + ' ', '']; return html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><h2 class="q">${a}${Gap(0, C.plain(c.t))}${b}</h2><//>`; }
-    return html`<${Typed} it=${it} c=${c}><${Front} c=${c}/><div class="gapcard"><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)} gap=${Gap}/></div><//>`;
+    if (it.side === 'cz') { const [a, b] = C.blank(c) || [c.m + ' ', '']; return html`<${Typed} it=${it} c=${c}><${Front} c=${c} reveal=${!!it.res}/><h2 class="q">${a}${Gap(0, C.plain(c.t))}${b}</h2><//>`; }
+    return html`<${Typed} it=${it} c=${c}><${Front} c=${c} reveal=${!!it.res}/><div class="gapcard"><div class="kq"><${Rich} s=${askOf(c)}/></div><hr/><${Rich} s=${tellOf(c)} gap=${Gap}/></div><//>`;
   },
 };
 function Match() {

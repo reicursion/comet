@@ -156,9 +156,10 @@ Open a quiz or exam. The top always has today's part, and one button to start it
 **The answer sheet** is beside the question on a laptop or iPad. On a phone, press <kbd>Sheet</kbd>.
 
 1. Shade a circle with a pen, a finger or a click. Tap a number to jump to that question.
-2. On a laptop or iPad, write in the dotted space with your pen. Every question has its own notes.
-3. Press <kbd>Submit</kbd>. You see your score, the right answers in green and a why for each.
-4. <kbd>Make cards</kbd> turns the ones you missed into cards.
+2. Cross out wrong choices with the <kbd>×</kbd> button (or right-click), press <kbd>Flag</kbd> to mark a question to revisit, or press <kbd>Guess</kbd> so even lucky right guesses show up in your Refresher sheet and Quick drills.
+3. On a laptop or iPad, write in the dotted space with your pen. Every question has its own notes.
+4. Press <kbd>Submit</kbd>. You see your score, the right answers in green and a why for each.
+5. <kbd>Make cards</kbd> turns the ones you missed into cards.
 
 Your answers are saved as you go, so you can leave and come back.
 
@@ -180,8 +181,9 @@ Facts that belong together stay on one card, and a list is one card with bullets
 | Your notes | How to add them |
 | --- | --- |
 | **Obsidian** | Press <kbd>File</kbd>, then <kbd>Choose from Obsidian</kbd>, and tick the notes. Or paste the text, or pick note files (.md) |
-| **PDF** | Pick the file, up to 14 MB |
-| **PowerPoint** | Pick the file. If the slides are mostly pictures, save them as a PDF first |
+| **PDF** | Pick one or more files, up to 14 MB each |
+| **PowerPoint** | Pick the file (.pptx). If the slides are mostly pictures, save them as a PDF first |
+| **Word** | Pick the file (.docx) |
 | **Anything else** | Type the card yourself |
 
 **Choose from Obsidian** works on a computer, in Edge or Chrome. You pick your Obsidian folder once, and the browser may ask again now and then. Comet only reads: it never changes your notes.
@@ -192,9 +194,11 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 **Bold, italic, bullets and steps** are buttons above the text when you add or change a card.
 
-**Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot.
+**Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot. Press <kbd>Hide parts of image</kbd> to draw up to five tap-to-reveal boxes over labels on a diagram.
 
-**To find a card**, open its module and search. <kbd>Newest</kbd> or <kbd>Oldest</kbd> changes which cards come first.
+**To find a card**, search across all modules from <kbd>Subjects</kbd>, or open a module and search inside it. <kbd>Newest</kbd> or <kbd>Oldest</kbd> changes which cards come first.
+
+**Hard to remember & mixed-up cards:** cards you miss 4 or more times get a **Hard to remember** badge (and a <kbd>Hard</kbd> filter in the module) so you can simplify them or split them. Multiple-choice misses also remember which term you mixed a card up with and show it when you edit the card. You can also turn on <kbd>Tighter review gaps for upcoming exams</kbd> in <kbd>Settings</kbd>.
 
 **To change a card**, open its module and tap it. There you also see how well you remember that one. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
 

@@ -21,14 +21,23 @@ const C = (() => {
 
   // Memory. FSRS works out how long each card lasts: s stability, d difficulty, l last answered, r answers, x misses, due the next time.
   const F = FsrsKit.fsrs({ enable_short_term: false, enable_fuzz: false, request_retention: 0.9, maximum_interval: 365 });
+  const F_EXAM = FsrsKit.fsrs({ enable_short_term: false, enable_fuzz: false, request_retention: 0.94, maximum_interval: 365 });
   const DECAY = F.parameters.w[20], FACTOR = Math.pow(0.9, -1 / DECAY) - 1;
   const recall = (c, at) => c.r ? Math.pow(1 + FACTOR * Math.max(0, at - c.l) / DAY / c.s, -DECAY) : 0;
   // grade: 1 again, 2 almost, 3 got it. busy(n) says how many cards already wait n days from now, so a full day can hand some to its neighbours.
   // How many first answers were wrong. Cards from before this was counted show it in how their memory went: it drops after a miss, and starts under a day.
   const missed = (c) => c.b ?? Math.max(c.x || 0, times(c).filter((v, i, l) => i ? v.s < l[i - 1].s : v.s < 0.9).length);
-  function review(c, grade, at, busy) {
+  const LEECH = 4, leech = (c) => missed(c) >= LEECH;
+  // Tracks which wrong terms a card is confused with (top 3 kept).
+  function confused(c, picked) {
+    const k = plain(picked || '').trim().slice(0, 80); if (!k || norm(k) === norm(c.t)) return c.mix || null;
+    const m = { ...(c.mix || {}) }; m[k] = (m[k] || 0) + 1;
+    return Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 3));
+  }
+  const topMix = (c) => { const e = Object.entries(c?.mix || {}).sort((a, b) => b[1] - a[1])[0]; return e ? { t: e[0], n: e[1] } : null; };
+  function review(c, grade, at, busy, high = false) {
     const had = c.r ? { due: new Date(c.due), stability: c.s, difficulty: c.d, scheduled_days: Math.round((c.due - c.l) / DAY), reps: c.r, lapses: c.x || 0, learning_steps: 0, state: 2, last_review: new Date(c.l) } : FsrsKit.createEmptyCard(new Date(at));
-    const n = F.next(had, new Date(at), grade).card; let days = Math.max(1, n.scheduled_days);
+    const n = (high ? F_EXAM : F).next(had, new Date(at), grade).card; let days = Math.max(1, n.scheduled_days);
     if (busy && days >= 3) {
       const room = Math.min(3, Math.max(1, Math.round(days * 0.1))); let best = days;
       for (let k = 1; k <= room; k++) for (const t of [days - k, days + k]) if (busy(t) < busy(best) - 1) best = t;
@@ -145,7 +154,10 @@ const C = (() => {
   }
   // Other answers from nearby cards, never one that means the same.
   function wrongs(c, pool, n, random) {
-    const seen = new Set(answers(c.t)), out = []; pool = pool.filter((x) => !items(x.t).length && plain(x.t).length <= LONG); (c.w || []).forEach((w) => { const k = norm(w); if (k && !seen.has(k) && out.length < n) { seen.add(k); out.push(w); } }); const take = (l) => shuffle(l, random).forEach((x) => { const k = norm(x.t); if (out.length < n && !seen.has(k)) { seen.add(k); out.push(x.t); } });
+    const seen = new Set(answers(c.t)), out = []; pool = pool.filter((x) => !items(x.t).length && plain(x.t).length <= LONG);
+    const add = (w) => { const k = norm(w); if (k && !seen.has(k) && out.length < n) { seen.add(k); out.push(w); } };
+    Object.entries(c.mix || {}).sort((a, b) => b[1] - a[1]).forEach(([w]) => add(w));
+    (c.w || []).forEach(add); const take = (l) => shuffle(l, random).forEach((x) => add(x.t));
     take(pool.filter((x) => x.mod === c.mod && !x.q === !c.q)); take(pool.filter((x) => !x.q === !c.q)); take(pool); return out;
   }
   // What a mode needs from a card. If a card can't do it, it becomes a flashcard or a typed question instead.
@@ -256,15 +268,30 @@ const C = (() => {
     while (rest.length > size) { let at = rest.lastIndexOf('\n\n', size); if (at < size / 2) at = rest.lastIndexOf('\n', size); if (at < size / 2) at = size; out.push(rest.slice(0, at)); rest = rest.slice(at).trim(); }
     if (rest) out.push(rest); return out;
   }
+  const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([0-9a-f]+);/gi, (_, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10))).replace(/&amp;/g, '&');
   // The words on a PowerPoint's slides, in slide order. unzip gives { name: text }.
   function slides(files) {
-    const un = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([0-9a-f]+);/gi, (_, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10))).replace(/&amp;/g, '&');
     return Object.keys(files).map((k) => [k, k.match(/^ppt\/slides\/slide(\d+)\.xml$/)]).filter((x) => x[1]).sort((a, b) => a[1][1] - b[1][1]).map(([k, m]) => {
-      const text = [...files[k].matchAll(/<a:p[ >][\s\S]*?<\/a:p>/g)].map((p) => [...p[0].matchAll(/<a:t[^>]*>([^<]*)<\/a:t>/g)].map((t) => un(t[1])).join('')).filter((s) => s.trim()).join('\n');
+      const text = [...files[k].matchAll(/<a:p[ >][\s\S]*?<\/a:p>/g)].map((p) => [...p[0].matchAll(/<a:t[^>]*>([^<]*)<\/a:t>/g)].map((t) => unxml(t[1])).join('')).filter((s) => s.trim()).join('\n');
       return text && `Slide ${m[1]}\n${text}`;
     }).filter(Boolean).join('\n\n');
   }
+  // Plain text from a Word document's word/document.xml, paragraph by paragraph.
+  function docx(files) {
+    const xml = files?.['word/document.xml']; if (!xml) return '';
+    return [...xml.matchAll(/<w:p(?: [^>]*)?>[\s\S]*?<\/w:p>/g)].map((p) => [...p[0].matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((t) => unxml(t[1])).join('')).filter((s) => s.trim()).join('\n');
+  }
+  // Stratified sampling across modules when an exam covers more cards than the AI budget, prioritizing important, starred, and most-missed cards.
+  function sampleExam(list, limit = 350) {
+    if (list.length <= limit) return [...list];
+    const score = (c) => (c.i ? 1000 : 0) + (c.star ? 500 : 0) + missed(c) * 10;
+    const by = new Map(); list.forEach((c) => { const k = c.mod || ''; (by.get(k) || by.set(k, []).get(k)).push(c); });
+    const groups = [...by.values()].map((g) => g.sort((a, b) => score(b) - score(a))), out = [], idx = groups.map(() => 0);
+    groups.forEach((g, i) => { const q = Math.min(g.length, Math.max(1, Math.floor(limit * g.length / list.length))); while (idx[i] < q && out.length < limit) out.push(g[idx[i]++]); });
+    const rest = groups.flatMap((g, i) => g.slice(idx[i])).sort((a, b) => score(b) - score(a));
+    return [...out, ...rest.slice(0, Math.max(0, limit - out.length))];
+  }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { LEECH, leech, confused, topMix, sampleExam, docx, missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;
