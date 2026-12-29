@@ -2,13 +2,14 @@
 
 - **Project**: `reicursion/comet`
 - **Purpose**: Personal AI-powered flashcard & board-exam study app (FSRS spaced repetition + Gemini flashcard/exam generation)
-- **Tech Stack**: Plain JavaScript + Preact in `web/public/` (no build step), Firebase (Auth/Firestore/Hosting/App Check), Gemini API (`web/public/ai.js`), FSRS (`web/public/lib/fsrs.js`)
-- **Current Milestone**: Wired into Helios multi-agent handoff workflow; ready for feature work across Antigravity, Claude, and Gemini CLI.
+- **Tech Stack**: Plain JavaScript + Preact in `web/public/` (no build step), Firebase (Auth/Firestore/Hosting/App Check), Gemini API (`web/public/ai.js`, models configurable in `web/public/setup.json`), FSRS (`web/public/lib/fsrs.js`)
+- **Current Milestone**: Shipped cloud env setup (PR #21), study/exam/file/search/CI upgrades (PR #22), and Orbit-inspired collapsible Beta UI with Home FSRS forgetting curve and Settings toggle (PR #23).
 
 ## Key Commands
-- **Run tests**: `tests/run.sh` (or `tests/quick.sh`)
+- **Run quick checks**: `tests/quick.sh`
+- **Run full browser + emulator tests**: `tests/run.sh` (auto-bootstrapped in cloud VMs via `.agents/environment.json`; also runs on PRs via `.github/workflows/test-comet.yml`)
 - **Retake README screenshots**: `tests/run.sh pictures` (sample cards only)
-- **Deploy**: `web/deploy.sh`
+- **Deploy**: `web/deploy.sh` (auto-runs on `main` via `.github/workflows/update-comet.yml`)
 
 ## Architecture & Guardrails
 - Follow `CLAUDE.md` rules: never commit keys, sheet addresses, notes, class files, or personal entries.
