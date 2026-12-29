@@ -3,7 +3,7 @@
 - **Project**: `reicursion/comet`
 - **Purpose**: Personal AI-powered flashcard & board-exam study app (FSRS spaced repetition + Gemini flashcard/exam generation)
 - **Tech Stack**: Plain JavaScript + Preact in `web/public/` (no build step), Firebase (Auth/Firestore/Hosting/App Check), Gemini API (`web/public/ai.js`, models configurable in `web/public/setup.json`), FSRS (`web/public/lib/fsrs.js`)
-- **Current Milestone**: Shipped cloud env setup (PR #21), study/exam/file/search/CI upgrades (PR #22), and Orbit-inspired collapsible Beta UI with Home FSRS forgetting curve and Settings toggle (PR #23).
+- **Current Milestone**: Shipped cloud env setup (PR #21), study/exam/file/search/CI upgrades (PR #22), and Orbit-inspired collapsible Beta UI with Home FSRS forgetting curve and Settings toggle (PR #23). Next up: Obsidian ↔ Comet Bridge, Astrolabe parser, Ultra Summarize, colored Subject dropdown, and desktop 2-column layouts (plan saved in `.helios/PLAN_OBSIDIAN_BRIDGE.md`).
 
 ## Key Commands
 - **Run quick checks**: `tests/quick.sh`
