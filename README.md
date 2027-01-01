@@ -50,7 +50,7 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/study-dark.webp"><img src="docs/readme/study-light.webp" width="620" alt="The home screen and a flashcard, with sample cards"></picture></p>
 
-1. Open Comet and press <kbd>Start studying</kbd>. A set is 10 cards.
+1. Open Comet and press <kbd>Start studying</kbd>. A set is 10 cards. When starting is hard, press <kbd>Just 5 minutes</kbd> beside it: a small round, sized to how fast you answer, that ends by itself after about 5 minutes.
 2. Try to answer before you look. The choices wait until you press <kbd>Show options</kbd>.
 3. Press <kbd>Next 10 cards</kbd> to go on until everything ready is done, or <kbd>Stop here</kbd>.
 
@@ -78,7 +78,7 @@ There are no hearts, streaks or leaderboards.
 
 On a laptop, or an iPad held sideways, every page of the new layout fits in one window, in two columns. The page itself doesn't scroll. When a column has more than fits, only that column does.
 
-- **Home:** what to study, today's plan and your memory on the left. Exams, the modules you studied last and your subjects on the right.
+- **Home:** what to study, this week and your memory on the left. Exams, the modules you studied last and your subjects on the right.
 - **Subjects:** your subjects on the left, and the one you press on the right, with its modules beside <kbd>Study what is ready</kbd>, its modes, exams and forgetting curve.
 - **Exams:** your exams on the left, the day by day plan on the right. An open exam has its plan and modes beside your scores.
 - **A module:** its modes and cards on the left, its path and memory on the right.
@@ -166,7 +166,8 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 Open a quiz or exam. The top always has today's part, and one button to start it.
 
 - **Study plan** goes through every new card first, module by module. The days after that are only review, with a predicted exam when there's time for one. The day before is free, with nothing to study. If you miss a day, the rest is spread out again.
-- **Plan for all exams**, on top of <kbd>Exams</kbd> when you have two or more, puts every exam in one list. They share the days, so new cards don't pile up. The nearest exam comes first, and the day before any exam is free for all of them. **Today's plan** on Home has today's part, with a button for each.
+- **Plan for all exams**, on top of <kbd>Exams</kbd> when you have two or more, puts every exam in one list. They share the days, so new cards don't pile up. The nearest exam comes first, and the day before any exam is free for all of them. 
+- **This week** on Home has a small box for each of the next seven days, today first: *New* cards, a *Test* (predicted exam), *Review*, *Free* or *Exam*. On a phone the boxes show only the icons. Press a day to see what it holds. Today has a <kbd>Start</kbd> button for each part, and <kbd>All days</kbd> opens the whole plan. It shows when a quiz or exam has a plan, or is less than a week away.
 - **Predicted exam** is a practice test of 20, 40 or 60 questions in the style of a board exam: mostly short situations, and some that check the idea behind them. You can add identification. Gemini writes it from the cards the exam covers. Add old quizzes, slides or notes, and it follows their style.
 - **Quick drills** are 5 questions on your weakest topics.
 - **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. Pick a choice and it goes on to the next question by itself. Press <kbd>Back</kbd> to change one. When the time is up, you can still finish.

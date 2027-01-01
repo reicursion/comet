@@ -20,6 +20,10 @@
   - `notes.js`: `groupOf`, `semOf`, `noteGroups`. `app.js`: `pg()` gives the page's classes and `Two({ a, b })` the two columns; `.fit`, `.panes`, `.pane` in `index.html`. In `.fit` only a `.pane` scrolls, and `app.test.js` checks that for each page.
   - README pictures with their theme: set `ASTER` and `ASTROLABE` to clones of those repositories before `tests/run.sh pictures`.
 
+- **Just 5 minutes and This week** (after #30):
+  - `round.js`: `startRound(…, mins)`, `FIVE`, `fiveSize()` (from `per`, 3 to 15 cards), `timeUp()` is checked in `next()`. It counts answering time, so a pause doesn't use it up. A missed card that didn't come back yet is due soon as usual.
+  - `exam.js`: `Week` replaces `TodayPlan` on Home (both layouts), on top of `dayOfPlan(i)`. `DayLine` is shared with the combined plan.
+
 - **Modes in the open, subject curve, new plan** (PR after #25):
   - `app.js`: `ModeSet({ scope, full })` is the tiles on subjects, modules and exams (`ModeBox` in `home.js`), and the full list on `modes/star`. `S.all` and `S.only` also drive the big button (`Study`).
   - `home.js`: `HomeMemory({ list, scope })` also draws the subject's curve. Card order is kept in `cardsort`, oldest first unless it is `new`.
