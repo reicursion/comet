@@ -13,6 +13,13 @@
   - `add.js`: `SubjectPick`, `Source`, `Progress`, a new module that is only named is made on save (`named`, `placed`, `place`).
   - `home.js`: `Subjects({ id })` and `SubjectBody`, two-column `Deck`. `wide()` in `app.js` is the new layout at 900px and up.
 
+- **Notes in their own Obsidian look, one-window pages** (branch `mini-obsidian`):
+  - `vault.js` `readLook` reads `.obsidian` (theme, snippets, Style Settings choices, plugin styles, and `main.js` of plugins that draw blocks) into `V.look`; null when nothing can be read, and then `Pieces` in `notes.js` draws the note. `V.files` has every file, `findFile` resolves a link.
+  - `noteframe.js` shows `note-view.html` in an iframe with `sandbox="allow-scripts"`, never `allow-same-origin`. That page has its own rules in `web/firebase.json` (the main rule skips it with `!/note-view.html`, because two Content-Security-Policy headers would both apply). `deploy.sh` checks both after each update.
+  - `note-view.js` is Markdown to Obsidian's elements and class names, `note-view.css` the default values of its documented variables, `note-api.js` the stand-in for the `obsidian` module. Libraries: markdown-it, KaTeX (MathML only), Lucide.
+  - `notes.js`: `groupOf`, `semOf`, `noteGroups`. `app.js`: `pg()` gives the page's classes and `Two({ a, b })` the two columns; `.fit`, `.panes`, `.pane` in `index.html`. In `.fit` only a `.pane` scrolls, and `app.test.js` checks that for each page.
+  - README pictures with their theme: set `ASTER` and `ASTROLABE` to clones of those repositories before `tests/run.sh pictures`.
+
 - **Modes in the open, subject curve, new plan** (PR after #25):
   - `app.js`: `ModeSet({ scope, full })` is the tiles on subjects, modules and exams (`ModeBox` in `home.js`), and the full list on `modes/star`. `S.all` and `S.only` also drive the big button (`Study`).
   - `home.js`: `HomeMemory({ list, scope })` also draws the subject's curve. Card order is kept in `cardsort`, oldest first unless it is `new`.
