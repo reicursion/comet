@@ -40,7 +40,7 @@ final class CometPage: NSObject, ObservableObject {
         web.scrollView.bounces = false
         web.allowsBackForwardNavigationGestures = true
         web.allowsLinkPreview = false
-        web.isInspectable = true
+        if #available(iOS 16.4, *) { web.isInspectable = true }
         open()
     }
 

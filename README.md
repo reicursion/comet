@@ -274,6 +274,8 @@ A small app that shows the same Comet, so updates arrive in it by themselves. It
 - **Printing:** <kbd>Print or save as PDF</kbd> opens the iOS print screen.
 - **Links:** `hello-comet://m/` and `hello-comet://go/`, with a module's id behind them, open that module or start a round.
 
+**Which iPhones and iPads:** iOS 15.4 or later. On a small iPhone, like the 2016 iPhone SE, Comet uses tighter spacing so more fits. Other devices don't change.
+
 The app can read only the folder you choose, and can save only the summaries you ask for.
 
 **To put it on a device,** you need a Mac with Xcode, signed in with an Apple Account. A free one is enough. Plug in the iPhone or iPad, unlock it, and run `ios/install.sh`. With a free account the app opens for 7 days, and running the same file again renews it. Your cards stay in your account.

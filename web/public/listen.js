@@ -3,7 +3,7 @@ const L = { scope: '', list: [], i: 0, side: '', on: false, dead: false, log: []
 const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const earPrefs = () => ({ wait: 5, rate: 1, ...keep.get('listen') });
 // Read line by line, because browsers cut off long texts.
-const spoken = (s) => C.plain(s || '').split(/\n+|(?<=[.!?;])\s+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\|/g, ', ').trim()).filter((x) => /[\p{L}\p{N}]/u.test(x));
+const spoken = (s) => C.plain(s || '').replace(/([.!?;])\s+/g, '$1\n').split(/\n+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/\|/g, ', ').trim()).filter((x) => /[\p{L}\p{N}]/u.test(x));
 function startListen(scope, starred, whole) {
   const all = within(scope, starred).filter((c) => C.plain(askOf(c)).trim() && C.plain(tellOf(c)).trim()); if (!all.length) return; const picked = whole ? C.shuffle(all) : C.pick(all, Date.now(), { isDue, near });
   Object.assign(L, { scope, starred, whole, list: (mine().order ? inOrder(picked) : picked).map((c) => c.id), i: 0, dead: !canSpeak(), log: [], start: Date.now() }); if (S.path !== 'listen') go('listen'); hear();
