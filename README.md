@@ -24,6 +24,7 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 - [Memory](#memory-)
 - [Modules, quizzes and exams](#modules-quizzes-and-exams-)
 - [Add cards](#add-cards-)
+- [Obsidian notes](#obsidian-notes-)
 - [Sounds and EXP](#sounds-and-exp-)
 
 </details>
@@ -53,7 +54,7 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 3. Press <kbd>Next 10 cards</kbd> to go on until everything ready is done, or <kbd>Stop here</kbd>.
 
 - **Jump back in** on Home has the modules you studied last, with a due-today count when reviews are waiting. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
-- **Four tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd> and <kbd>Stats</kbd>. On a laptop they sit in a collapsible icon rail on the left (collapsed by default, with a button at the bottom to expand labels). Your Level and a quick search bar (<kbd>/</kbd>) sit at the top of Home, along with a 14-day FSRS memory curve once you've studied some cards. Prefer the classic layout? Turn off <kbd>New layout (beta)</kbd> in <kbd>Settings</kbd>.
+- **Five tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd>, <kbd>Stats</kbd> and <kbd>Notes</kbd>. On a laptop they sit in a collapsible icon rail on the left (collapsed by default, with a button at the bottom to expand labels). Your Level and a quick search bar (<kbd>/</kbd>) sit at the top of Home, along with a 14-day FSRS memory curve once you've studied some cards. Prefer the classic layout? Turn off <kbd>New layout (beta)</kbd> in <kbd>Settings</kbd>.
 - **Want the whole deck?** Press <kbd>Modes</kbd> on a module, subject or exam and choose <kbd>All</kbd> at the top to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
 - **Order:** in <kbd>Modes</kbd>, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
 - **Missed cards** come back a few cards later, until you get them right. Only your first answer counts for your memory.
@@ -66,6 +67,16 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 - **Missed a few days?** Nothing piles up. The next set is still 10 cards, with the most useful ones first.
 
 There are no hearts, streaks or leaderboards.
+
+### On a laptop
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/laptop-dark.webp"><img src="docs/readme/laptop-light.webp" width="620" alt="A subject on a laptop, with its exams and modules beside the list of subjects, with sample cards"></picture></p>
+
+On a laptop, or an iPad held sideways, the new layout shows two things side by side:
+
+- **Subjects:** your subjects on the left, and the one you press on the right, with its exams, modules and <kbd>Study what is ready</kbd>.
+- **A module:** its cards on the left, its path and memory on the right.
+- **Add cards:** your notes on the left, and the new cards on the right as they're made.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -169,9 +180,9 @@ Your answers are saved as you go, so you can leave and come back.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/make-dark.webp"><img src="docs/readme/make-light.webp" width="620" alt="Making cards from notes, and a card with a picture, with sample cards"></picture></p>
 
-Write your notes the way you already do. You don't need to mark or format anything. If you do, question callouts, bold text and !! tell Gemini what matters most.
+Write your notes the way you already do. You don't need to mark or format anything. If you do, exam, important and question callouts, ★, bold text and !! tell Gemini what matters most.
 
-1. Pick the subject and module.
+1. Pick the subject and module. For a new module, type its name. It's made when you save.
 2. Choose <kbd>Notes</kbd>, <kbd>File</kbd> or <kbd>Type</kbd>.
 3. Press <kbd>Make cards</kbd>. Google's Gemini reads the notes and suggests cards, while a bar and a small live view show how far it is and each card it's making. You can use the rest of Comet meanwhile: a small pop-up shows the progress, and tells you when the cards are ready.
 4. Untick or fix any, then save. Repeats are left out for you.
@@ -186,7 +197,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 | **Word** | Pick the file (.docx) |
 | **Anything else** | Type the card yourself |
 
-**Choose from Obsidian** works on a computer, in Edge or Chrome. You pick your Obsidian folder once, and the browser may ask again now and then. Comet only reads: it never changes your notes.
+**Choose from Obsidian** works on a computer, in Edge or Chrome. You pick your Obsidian folder once, and the browser may ask again now and then. To see all your notes, use the <kbd>Notes</kbd> tab below.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cards-dark.webp"><img src="docs/readme/cards-light.webp" width="620" alt="Cards with highlights and bullets, and a select all question, with sample cards"></picture></p>
 
@@ -201,6 +212,30 @@ Facts that belong together stay on one card, and a list is one card with bullets
 **Hard to remember & mixed-up cards:** cards you miss 4 or more times get a **Hard to remember** badge (and a <kbd>Hard</kbd> filter in the module) so you can simplify them or split them. Multiple-choice misses also remember which term you mixed a card up with and show it when you edit the card. You can also turn on <kbd>Tighter review gaps for upcoming exams</kbd> in <kbd>Settings</kbd>.
 
 **To change a card**, open its module and tap it. There you also see how well you remember that one. You can also move it to another module or delete it. If it's too long, <kbd>Break into smaller cards</kbd> asks Gemini to split it, and you check the new ones before they replace it. A module holds up to 500 cards.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
+
+## Obsidian notes <img src="docs/readme/icon-notes.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/notes-dark.webp"><img src="docs/readme/notes-light.webp" width="620" alt="The Notes tab and an opened note, with sample notes"></picture></p>
+
+1. On a computer with Edge or Chrome, open <kbd>Notes</kbd> and press <kbd>Choose the folder</kbd>. Pick the main folder of your vault.
+2. Press a note to read it.
+3. Press <kbd>Make cards</kbd>. The note is already chosen, with a new module named after it. Or press <kbd>Use a module I have</kbd>.
+
+Each note shows where it stands:
+
+| Label | What it means |
+| --- | --- |
+| **No deck** | No cards were made from it yet |
+| **Linked** | A module has cards from it. Press <kbd>Open module</kbd> or <kbd>Study module</kbd> |
+| **Updated** | You changed the note after its cards were made. <kbd>Update cards</kbd> adds what is new and leaves out repeats |
+
+- **Ultra summarize** asks Gemini for a short review sheet of the note. It's saved in a **Summary** folder beside the note, so it also shows up in Obsidian. If there is one already, Comet asks before replacing it.
+- **Open in Obsidian** opens the same note there, to edit it. Comet never changes your own notes.
+- **A module remembers its notes.** Press the name after <kbd>From Obsidian</kbd> on top of the module to read it.
+- **Astrolabe:** Comet understands its DSM cards, cases, tables, flowcharts and the text on boards, and shows them in the note. Gemini gets their words without the layout settings. Before you make cards, a line says what was found.
+- **On an iPhone or iPad,** browsers can't open the folder. The tab shows the notes your modules came from, with <kbd>Open module</kbd> and <kbd>Open in Obsidian</kbd>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -228,8 +263,9 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 - Your cards are saved in your own account, not in this repository.
 - Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
-- Notes go to Gemini only when you press <kbd>Make cards</kbd>, and cards only when you press <kbd>Make the path</kbd>, <kbd>Make my predicted exam</kbd> or <kbd>Situations</kbd>.
-- From your Obsidian folder, Comet reads the names and dates of your notes. It opens and sends only the ones you tick.
+- Notes go to Gemini only when you press <kbd>Make cards</kbd> or <kbd>Ultra summarize</kbd>, and cards only when you press <kbd>Make the path</kbd>, <kbd>Make my predicted exam</kbd> or <kbd>Situations</kbd>.
+- From your Obsidian folder, Comet reads the names and dates of your notes. It opens only the ones you press or tick. The one thing it saves there is a summary, when you ask for it.
+- A module keeps the names of the notes its cards came from, in your account. The notes themselves stay in your folder.
 - Comet has no secret key. It reaches Gemini through Firebase, and a check stops an update when a key is found in the code.
 - Never put notes, class files, keys or personal entries in this repository.
 

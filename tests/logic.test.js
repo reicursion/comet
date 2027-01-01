@@ -73,4 +73,95 @@ A.deepEqual(C.level(1840), { n: 4, in: 340, of: 500 });
   const big = [...Array(200)].map((_, i) => ({ id: 'a' + i, mod: 'm1', i: i === 0 ? 1 : 0 })).concat([...Array(200)].map((_, i) => ({ id: 'b' + i, mod: 'm2', star: i === 0 })));
   const samp = C.sampleExam(big, 100); A.equal(samp.length, 100); A(samp.some((x) => x.mod === 'm1') && samp.some((x) => x.mod === 'm2')); A(samp.some((x) => x.id === 'a0') && samp.some((x) => x.id === 'b0'));
   A.equal(C.docx({ 'word/document.xml': '<w:p><w:r><w:t>Hello &amp; </w:t></w:r><w:r><w:t>world</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>' }), 'Hello & world\nNext'); }
+// Notes with Astrolabe's blocks
+{ const F = '```', md = `---
+tags: [psych, mood]
+aliases:
+  - MDD
+cssclasses: wide
+---
+# Mood ==disorders==
+> [!exam] Know the **cutoffs**
+> Two weeks, not [[Bipolar|one]].
+>
+> ${F}dsm
+> title: Inside
+> ---
+> A | Inner
+> ${F}
+
+${F}astrolabe-dsm
+title: Major Depressive Disorder
+code: F32.9
+duration: 2 weeks
+threshold: 5
+specifiers: Mild, Severe
+---
+A | Five or more symptoms
+- [ ] Depressed mood ★
+- [x] Poor **sleep**
+B | Distress or impairment
+${F}
+
+${F}aster-case
+title: Ana
+widths: 50, 50
+---
+Ana sleeps | very little.
+---
+| Key Points | Notes |
+| --- | --- |
+| 3 weeks | over the \\| cutoff |
+|  |  |
+${F}
+
+${F}astrolabe-table
+title: Mania or not
+header: top
+stripe: true
+widths: 40, 60
+---
+| Mania | Hypomania |
+| --- | :---: |
+| 1 week | 4 days<br>or more |
+${F}
+
+${F}astrolabe-flow
+title: Steps
+dir: TB
+---
+n1 | terminal | Start | 10,20
+n2 | decision | Any mania? | | blue
+n3 | process | Left out
+n1 -> n2
+n2 -> n1 | yes | dashed,both
+${F}
+
+${F}astrolabe-board
+id: b1
+height: 420
+---
+{"t":"s","p":[1,2,3,4,5,6],"c":"#123"}
+{"t":"t","x":1,"y":2,"w":260,"s":"Board **words**"}
+${F}
+
+${F}js
+let a = 1;
+${F}
+1. One
+2. Two
+   more
+   - Deep
+
+| a | b |
+|---|---|
+| x | $p|q$ |
+
+Plain [site](https://x.y/z) and ![[pic.png|200]]
+second line`, { text, stats } = C.astrolabe(md.replace(/\n/g, '\r\n'));
+  A.deepEqual(stats, { dsm: 2, cases: 1, tables: 1, callouts: 1 }); for (const w of ['Tags: psych, mood', 'Also called: MDD', '> [!exam] Know', '> DSM criteria: Inside', 'DSM criteria: Major Depressive Disorder (F32.9)', 'Duration: 2 weeks', 'at least 5', '- Depressed mood ★ (core symptom)', '- Poor **sleep**\n', 'Specifiers: Mild, Severe', 'Case: Ana\nAna sleeps | very little.', '| 3 weeks | over the \\| cutoff |', 'Table: Mania or not', '4 days<br>or more', '- Start → Any mania?', '- Any mania? ↔ Start (yes)', '- Left out', 'Board **words**', 'let a = 1;']) A(text.includes(w), w + '\n' + text);
+  for (const w of ['cssclasses', 'widths', 'stripe', '"t":', 'height', '10,20', 'dir:', '[ ]']) A(!text.includes(w), w); A.deepEqual(C.astrolabe('Just words\n\n- a').text, 'Just words\n\n- a'); A.equal(C.astrolabe('').text, ''); A.equal(C.astrolabe('```dsm\ntitle: Cut').stats.dsm, 1); A.equal(C.astrolabe('---\nnot properties').text, '---\nnot properties');
+  const n = C.note(md), of = (k) => n.filter((x) => x.k === k); A.deepEqual(n.map((x) => x.k), ['meta', 'h', 'call', 'dsm', 'case', 'table', 'flow', 'board', 'code', 'list', 'table', 'p'], JSON.stringify(n.map((x) => x.k)));
+  A.deepEqual([of('call')[0].type, of('call')[0].t, of('call')[0].kids.map((x) => x.k), of('call')[0].kids[0].t], ['exam', 'Know the **cutoffs**', ['p', 'dsm'], 'Two weeks, not one.']); A.deepEqual(of('dsm')[0].crit, [{ l: 'A', t: 'Five or more symptoms', s: [{ t: 'Depressed mood', core: true }, { t: 'Poor **sleep**' }] }, { l: 'B', t: 'Distress or impairment', s: [] }]);
+  A.deepEqual(of('case')[0].kids, [{ k: 'p', t: 'Ana sleeps | very little.' }]); A.deepEqual(of('case')[0].rows, [['3 weeks', 'over the | cutoff']]); A.deepEqual(of('table').map((x) => x.rows), [[['1 week', '4 days\nor more']], [['x', '$p|q$']]]); A.deepEqual(of('list')[0].l.map((x) => [x.in, x.no, x.t]), [[0, '1', 'One'], [0, '2', 'Two\nmore'], [1, '', 'Deep']]); A.equal(of('p')[0].t, 'Plain site and [pic.png]\nsecond line'); A.equal(of('board')[0].kids[0].t, 'Board **words**'); A.deepEqual(C.note(''), []); }
 console.log('logic ok');
