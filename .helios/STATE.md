@@ -12,6 +12,7 @@
 - **Deploy**: `web/deploy.sh` (auto-runs on `main` via `.github/workflows/update-comet.yml`)
 
 ## Architecture & Guardrails
+- `ios/` is the iPhone and iPad app: Swift around the live site, so web updates need no reinstall. `ios/Comet/bridge.js` gives the page `showDirectoryPicker`, `window.cometFolder`, `print` and `navigator.wakeLock`. Keep the calls in `vault.js`, `notes.js` and `listen.js` that it answers; `tests/ios.test.js` checks them. A change in `ios/` reaches the devices only with a new install from the Mac (`ios/install.sh`). Never commit a `project.pbxproj` from the Mac: it holds the Apple team number.
 - Follow `CLAUDE.md` rules: never commit keys, sheet addresses, notes, class files, or personal entries.
 - Any user-visible feature change must update `README.md` in the same PR.
 - Keep Orbit's code in its own repository (`reicursion/orbit`).
