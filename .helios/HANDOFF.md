@@ -13,6 +13,13 @@
   - `add.js`: `SubjectPick`, `Source`, `Progress`, a new module that is only named is made on save (`named`, `placed`, `place`).
   - `home.js`: `Subjects({ id })` and `SubjectBody`, two-column `Deck`. `wide()` in `app.js` is the new layout at 900px and up.
 
+- **Modes in the open, subject curve, new plan** (PR after #25):
+  - `app.js`: `ModeSet({ scope, full })` is the tiles on subjects, modules and exams (`ModeBox` in `home.js`), and the full list on `modes/star`. `S.all` and `S.only` also drive the big button (`Study`).
+  - `home.js`: `HomeMemory({ list, scope })` also draws the subject's curve. Card order is kept in `cardsort`, oldest first unless it is `new`.
+  - `logic.js` `C.plan`: new cards in module order, then 1 to 4 review days (the first is the predicted exam when there are two or more), then `rest` the day before, with no Start button.
+  - `exam.js` `pickNext`: in timed practice a picked choice moves on after 350 ms. Predicted exams and Situations stay put.
+  - `vault.js`: `window.cometFolder` is a hook that only the iPhone and iPad app sets.
+
 ## Key Decisions Made
 - `cometDecks/<id>.src` is `[{ id, n, t, v }]`: `id` is the note's path without `.md`, `t` the file's date when its cards were made, `v` the vault's name (needed to open Obsidian on a phone). 60 at most.
 - A note is `Updated` when its file is newer than `t`. Making cards again refreshes `t`, also when everything was a repeat.

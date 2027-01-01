@@ -55,8 +55,8 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 
 - **Jump back in** on Home has the modules you studied last, with a due-today count when reviews are waiting. The ring shows how much of a module you've studied at least once, and a star means all of it. The three dots take one off the list, archive it or delete it.
 - **Five tabs** take you around: <kbd>Home</kbd>, <kbd>Subjects</kbd>, <kbd>Exams</kbd>, <kbd>Stats</kbd> and <kbd>Notes</kbd>. On a laptop they sit in a collapsible icon rail on the left (collapsed by default, with a button at the bottom to expand labels). Your Level and a quick search bar (<kbd>/</kbd>) sit at the top of Home, along with a 14-day FSRS memory curve once you've studied some cards. Prefer the classic layout? Turn off <kbd>New layout (beta)</kbd> in <kbd>Settings</kbd>.
-- **Want the whole deck?** Press <kbd>Modes</kbd> on a module, subject or exam and choose <kbd>All</kbd> at the top to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
-- **Order:** in <kbd>Modes</kbd>, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
+- **Want the whole deck?** On a module, subject or exam, choose <kbd>All</kbd> under **Modes** to go through every card. You can stop anytime. Next time, the cards you haven't done that day come first.
+- **Order:** under **Modes**, choose <kbd>Shuffled</kbd> or <kbd>In order</kbd>, the order the cards have in your modules. Comet remembers your choice for every round.
 - **Missed cards** come back a few cards later, until you get them right. Only your first answer counts for your memory.
 - **After each set**, a line shows when those cards will come back, and how the gaps grow.
 - **Got it wrong?** You see what the answer you picked really means, and a short why if the card has one.
@@ -74,17 +74,17 @@ There are no hearts, streaks or leaderboards.
 
 On a laptop, or an iPad held sideways, the new layout shows two things side by side:
 
-- **Subjects:** your subjects on the left, and the one you press on the right, with its exams, modules and <kbd>Study what is ready</kbd>.
-- **A module:** its cards on the left, its path and memory on the right.
+- **Subjects:** your subjects on the left, and the one you press on the right, with <kbd>Study what is ready</kbd>, its modes, forgetting curve, exams and modules.
+- **A module:** its modes and cards on the left, its path and memory on the right.
 - **Add cards:** your notes on the left, and the new cards on the right as they're made.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
 ## Modes <img src="docs/readme/icon-modes.svg" width="26" alt="">
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.webp"><img src="docs/readme/modes-light.webp" width="620" alt="The list of modes and a multiple choice question, with sample cards"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.webp"><img src="docs/readme/modes-light.webp" width="620" alt="A module with its modes and a multiple choice question, with sample cards"></picture></p>
 
-Study a subject, a module, an exam or your starred cards in any of these. Choose sets of 10 or all the cards at the top:
+Every subject, module and exam shows its modes right on the page. Press one to start. Choose sets of 10 or all the cards above them, and tick <kbd>Starred cards only</kbd> to leave out the rest. The big button is the **Mixed** one:
 
 | Mode | What you do |
 | --- | --- |
@@ -115,6 +115,7 @@ Study a subject, a module, an exam or your starred cards in any of these. Choose
 Comet estimates how well you remember each card and brings it back shortly before you'd forget it. A card you know well comes back after longer and longer gaps. One you miss comes back soon.
 
 - **The curve** shows how much you'd likely remember today, and how that changes with and without reviews.
+- **For one subject**, open it. Its forgetting curve for the next 14 days is on the page, with <kbd>Review fading</kbd> for what you're closest to forgetting.
 - **For one module**, open it and press <kbd>Memory</kbd>. The line jumps back up at each review and then falls more slowly. The dashed line is how it would have gone without them.
 - **Fading first:** the modules you're closest to forgetting are at the top, and <kbd>Review the fading ones</kbd> starts a round with them.
 
@@ -154,10 +155,10 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 
 Open a quiz or exam. The top always has today's part, and one button to start it.
 
-- **Study plan** spreads the cards you haven't studied over the days left, with the likeliest topics first, a predicted exam near the end and a light last day. If you miss a day, the rest is spread out again.
+- **Study plan** goes through every new card first, module by module. The days after that are only review, with a predicted exam when there's time for one. The day before is free, with nothing to study. If you miss a day, the rest is spread out again.
 - **Predicted exam** is a practice test of 20, 40 or 60 questions in the style of a board exam: mostly short situations, and some that check the idea behind them. You can add identification. Gemini writes it from the cards the exam covers. Add old quizzes, slides or notes, and it follows their style.
 - **Quick drills** are 5 questions on your weakest topics.
-- **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. When the time is up, you can still finish.
+- **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. Pick a choice and it goes on to the next question by itself. Press <kbd>Back</kbd> to change one. When the time is up, you can still finish.
 - **Likely topics** come with a reason, such as being in the old quiz. They're a guess, never certain.
 - **Refresher sheet** has the ones you get wrong most often, from your rounds, practice tests and Situations, with the answer and why. Press <kbd>Print or save as PDF</kbd>, or <kbd>Save for Obsidian</kbd> for a note where each answer stays folded until you open it. To leave Situations out, turn off <kbd>Count Situations misses in the refresher sheet</kbd> in <kbd>Settings</kbd>.
 - **Your score** shows after your first practice test, as an estimate. You can change the goal, and see how you did by topic.
@@ -207,7 +208,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 **Pictures** are optional, with the question or with the answer. Take a photo, choose a file or paste a screenshot. Press <kbd>Hide parts of image</kbd> to draw up to five tap-to-reveal boxes over labels on a diagram.
 
-**To find a card**, search across all modules from <kbd>Subjects</kbd>, or open a module and search inside it. <kbd>Newest</kbd> or <kbd>Oldest</kbd> changes which cards come first.
+**To find a card**, search across all modules from <kbd>Subjects</kbd>, or open a module and search inside it. The oldest cards come first. Press <kbd>Oldest</kbd> to switch to the newest.
 
 **Hard to remember & mixed-up cards:** cards you miss 4 or more times get a **Hard to remember** badge (and a <kbd>Hard</kbd> filter in the module) so you can simplify them or split them. Multiple-choice misses also remember which term you mixed a card up with and show it when you edit the card. You can also turn on <kbd>Tighter review gaps for upcoming exams</kbd> in <kbd>Settings</kbd>.
 
