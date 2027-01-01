@@ -7,9 +7,9 @@ function casesFor(t) {
 }
 function missedOf(t) {
   const list = within('t:' + t.id), by = new Map(), known = new Map(), add = (key, x) => { by.set(key, x); return x; };
-  list.forEach((c) => { const x = add(c.id, { id: c.id, c, q: askOf(c), a: tellOf(c), y: c.y || '', p: topicName(c), n: C.missed(c), g: 0, of: c.r || 0 }); [c.m, C.plain(c.m)].forEach((s) => known.set(C.norm(s), x)); });
+  list.forEach((c) => { const x = add(c.id, { id: c.id, c, q: askOf(c), a: tellOf(c), y: c.y || '', p: topicName(c), n: C.missed(c), g: c.g || 0, of: c.r || 0 }); [c.m, C.plain(c.m)].forEach((s) => known.set(C.norm(s), x)); });
   [...papersOf(t.id), ...casesFor(t)].filter((p) => p.done).forEach((p) => p.qs.forEach((q, i) => {
-    const mine_ = p.ans[i]; if (p.skip?.(q) || mine_ === undefined || mine_ === '') return; const k = C.norm(q.q), x = known.get(k) || add('q:' + k, { id: 'q:' + k, q: q.q, a: q.o ? q.o[q.a] : q.a, y: q.y || '', p: q.p || 'Practice tests', n: 0, g: 0, of: 0 }); known.set(k, x); x.of++;
+    const mine_ = p.ans[i]; if (p.skip?.(q) || isBlank(p, i)) return; const k = C.norm(q.q), x = known.get(k) || add('q:' + k, { id: 'q:' + k, q: q.q, a: q.o ? q.o[q.a] : q.a, y: q.y || '', p: q.p || 'Practice tests', n: 0, g: 0, of: 0 }); known.set(k, x); x.of++;
     if (!C.graded(q, mine_)) x.n++; else if (p.guess?.[i]) x.g++;
   }));
   return [...by.values()].filter((x) => x.n || x.g).map((x) => ({ ...x, of: Math.max(x.of, x.n + x.g) })).sort((a, b) => (b.n + b.g) - (a.n + a.g) || (b.n + b.g) / b.of - (a.n + a.g) / a.of);
