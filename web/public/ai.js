@@ -27,6 +27,8 @@ For each card also give:
 - sentence: for a term, one sentence of at most 20 words that contains the answer word for word. Otherwise empty.
 No repeats. Skip page numbers, course rules, names of teachers and references. Cover every idea in the material, on as few cards as that takes.`;
 const TEXT = { type: 'string' }, listOf = (items) => ({ type: 'array', items }), shapeOf = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required });
+// Exams and Situations need the most reasoning, so they try this model first when it is on the list.
+const FIRST = { exam: 'gemini-4-hydrogen' };
 // Each job has its own instructions and its own shape of answer.
 const JOBS = {
   cards: { rules: RULES, shape: shapeOf({ cards: listOf(shapeOf({ topic: TEXT, kind: { type: 'string', enum: ['term', 'question'] }, prompt: TEXT, answer: TEXT, sentence: TEXT, wrong: listOf(TEXT), why: TEXT, important: { type: 'boolean' } }, ['topic', 'kind', 'prompt', 'answer', 'wrong', 'why'])) }) },
@@ -53,7 +55,8 @@ async function models() {
   // Shows Google the request comes from Comet's own site. It covers only this, not your cards or sign-in.
   const appCheck = K.initializeAppCheck(app, { provider: new K.ReCaptchaEnterpriseProvider(site.recaptcha), isTokenAutoRefreshEnabled: false });
   const ai = K.getAI(app, { backend: new K.GoogleAIBackend(), appCheck });
-  return AI.models = (job) => list.map((model) => K.getGenerativeModel(ai, { model, systemInstruction: JOBS[job].rules, generationConfig: { responseMimeType: 'application/json', responseSchema: JOBS[job].shape } }, { timeout: 150000 }));
+  const order = (job) => [...list].sort((a, b) => (b === FIRST[job]) - (a === FIRST[job]));
+  return AI.models = (job) => order(job).map((model) => K.getGenerativeModel(ai, { model, systemInstruction: JOBS[job].rules, generationConfig: { responseMimeType: 'application/json', responseSchema: JOBS[job].shape } }, { timeout: 150000 }));
 }
 const LIMIT = /\b429\b|quota|resource.?exhausted|rate.?limit/i, BUSY = /\b404\b|not.?found|\b50[0-4]\b|overloaded|unavailable|high demand/i, BLOCKED = /app.?check|recaptcha|\b40[13]\b|api-not-enabled|api key|permission/i, NEW = /config not found|being provisioned/i, OFF = /failed to fetch|network|load failed/i;
 // Every whole card, question or topic in the answer, also when the answer was cut off or has something written around it.
