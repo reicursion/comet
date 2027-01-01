@@ -1,3 +1,5 @@
+> **Status: built** on 2027-01-01 by Claude Code. Kept for reference; don't build it again. What differs is in `.helios/HANDOFF.md`.
+
 # Comet × Obsidian Bridge, Astrolabe Parser & Desktop 2-Column Layouts — Implementation Plan
 
 ## Goal Description

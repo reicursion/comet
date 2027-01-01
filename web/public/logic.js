@@ -291,7 +291,90 @@ const C = (() => {
     const rest = groups.flatMap((g, i) => g.slice(idx[i])).sort((a, b) => score(b) - score(a));
     return [...out, ...rest.slice(0, Math.max(0, limit - out.length))];
   }
+  // Obsidian notes. Besides ordinary Markdown they can hold Astrolabe's blocks: DSM cards, cases, tables, flowcharts and boards.
+  const KIND = /^(?:astrolabe|aster)-(dsm|case|table|flow|board)$/i, FENCE = /^((?:\s*>)*\s*)(`{3,}|~{3,})\s*([\w-]*)/, CALL = /^\[!([\w-]+)(?:\|[^\]]*)?\][+-]?\s*(.*)$/, RULED = /^\|?[\s:|-]*-[\s:|-]*\|?$/;
+  const kindOf = (lang) => /^dsm$/i.test(lang) ? 'dsm' : KIND.exec(lang)?.[1].toLowerCase() || '';
+  // One table row. A | inside code, math or a [[link|name]] belongs to the cell.
+  const cells = (ln) => ln.trim().replace(/^\|/, '').replace(/([^\\]|^)\|$/, '$1').match(/(?:\\\||`[^`]*`|\$[^$]*\$|\[\[[^\]]*\]\]|[^|])+|(?<=\|)(?=\|)/g)?.map((x) => x.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n').trim()) || [];
+  function grid(lines) {
+    if (!lines.length) return { head: [], rows: [] }; const head = cells(lines[0]), ruled = lines.length > 1 && RULED.test(lines[1]);
+    return { head, rows: lines.slice(ruled ? 2 : 1).map((l) => { const r = cells(l); return head.map((_, i) => r[i] || ''); }).filter((r) => r.some(Boolean)) };
+  }
+  function block(kind, src) {
+    const l = src.replace(/\r/g, '').split('\n'), meta = {}, KEYS = /^(title|code|duration|threshold|specifiers|widths|header|stripe|dir|route|spacing|id|file|height|bg|view)\s*:\s*(.*)$/i; let i = 0;
+    for (; i < l.length; i++) { const ln = l[i].trim(); if (ln === '---') { i++; break; } if (!ln) continue; const m = KEYS.exec(ln); if (!m) break; meta[m[1].toLowerCase()] = m[2].trim(); }
+    const rest = l.slice(i), b = { k: kind, title: meta.title || '' }, list = (v) => (v || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (kind === 'dsm') {
+      Object.assign(b, { code: meta.code || '', time: meta.duration || '', need: parseInt(meta.threshold, 10) || 0, spec: list(meta.specifiers), crit: [] }); const cur = () => b.crit.at(-1) || (b.crit.push({ l: 'A', t: '', s: [] }), b.crit[0]);
+      for (const raw of rest) {
+        const ln = raw.trim(); let m; if (!ln || ln === '---') continue;
+        if (m = /^specifiers\s*:\s*(.*)$/i.exec(ln)) b.spec = list(m[1]);
+        else if (m = /^[-*]\s+\[[ xX]\]\s*(.*)$/.exec(ln)) { const core = /[★*]$/.test(m[1]) && !/\*\*$/.test(m[1]); cur().s.push({ t: core ? m[1].replace(/\s*[★*]$/, '') : m[1], ...(core ? { core: true } : {}) }); }
+        else if (m = /^([^|]{1,12}?)\s*\|\s*(.*)$/.exec(ln)) b.crit.push({ l: m[1].trim(), t: m[2].trim(), s: [] });
+        else { const c = cur(); c.t = c.t ? c.t + '\n' + ln : ln; }
+      }
+    } else if (kind === 'case' || kind === 'table') {
+      const at = rest.findIndex((x) => x.trim() === '---' || x.trim()[0] === '|'); if (kind === 'case') b.text = rest.slice(0, at < 0 ? rest.length : at).join('\n').trim().replace(/^Click here to write the case scenario or summary\.$/, '');
+      Object.assign(b, grid(rest.filter((x) => x.trim()[0] === '|').map((x) => x.trim())));
+    } else if (kind === 'flow') {
+      const by = new Map(), cut = (s) => s.split(/(?<!\\)\|/).map((x) => x.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, ' ').trim()); b.links = [];
+      for (const ln of rest) { const m = /^\s*(\w+)\s*->\s*(\w+)\s*(?:\|(.*))?$/.exec(ln); if (m) { const [by = '', how = ''] = cut(m[3] || ''); b.links.push({ a: m[1], b: m[2], by, both: /\bboth\b/.test(how) }); } else { const p = cut(ln); if (p.length > 2 && /^\w+$/.test(p[0])) by.set(p[0], p[2]); } }
+      b.links = b.links.filter((x) => by.has(x.a) && by.has(x.b)); const used = new Set(b.links.flatMap((x) => [x.a, x.b])); b.links = b.links.map((x) => ({ ...x, a: by.get(x.a), b: by.get(x.b) })); b.alone = [...by].filter(([id]) => !used.has(id)).map((x) => x[1]).filter(Boolean);
+    } else b.texts = rest.flatMap((ln) => { try { const o = JSON.parse(ln); return o.t === 't' && typeof o.s === 'string' && o.s.trim() ? [o.s.trim()] : []; } catch { return []; } });
+    return b;
+  }
+  const flowLine = (x) => `${x.a} ${x.both ? '↔' : '→'} ${x.b}${x.by ? ` (${x.by})` : ''}`;
+  // What a block says, as plain notes. Widths, colors, drawings and places on the page are left out.
+  function worded(b) {
+    const row = (r) => `| ${r.map((x) => x.replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ')} |`, table = b.rows?.length ? [row(b.head), row(b.head.map(() => '---')), ...b.rows.map(row)] : [], name = (w) => b.title ? `${w}: ${b.title}` : w;
+    return (b.k === 'dsm' ? [`${name('DSM criteria')}${b.code ? ` (${b.code})` : ''}`, b.time && `Duration: ${b.time}`, b.need > 0 && `Needs at least ${b.need} of the symptoms`, ...b.crit.flatMap((c) => [`${c.l}. ${c.t}`, ...c.s.map((s) => `- ${s.t}${s.core ? ' ★ (core symptom)' : ''}`)]), b.spec.length > 0 && `Specifiers: ${b.spec.join(', ')}`]
+      : b.k === 'case' ? [name('Case'), b.text, ...(table.length ? ['', ...table] : [])] : b.k === 'table' ? [name('Table'), '', ...table] : b.k === 'flow' ? [name('Flowchart'), ...b.links.map((x) => '- ' + flowLine(x)), ...b.alone.map((x) => '- ' + x)] : b.texts).filter((x) => x === '' || x).join('\n');
+  }
+  // The properties on top of a note. Only its tags and other names say something about the lesson.
+  function front(md) {
+    const m = /^\uFEFF?---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(md); if (!m) return { body: md.replace(/^\uFEFF/, ''), keep: [] }; const got = { tags: [], aliases: [] }; let on = '';
+    for (const ln of m[1].split('\n')) { const k = /^([\w-]+)\s*:\s*(.*)$/.exec(ln), it = /^\s*-\s+(.+)$/.exec(ln); if (k) { on = { tag: 'tags', tags: 'tags', alias: 'aliases', aliases: 'aliases' }[k[1].toLowerCase()] || ''; if (on) got[on].push(...k[2].replace(/^\[|\]$/g, '').split(',')); } else if (it && on) got[on].push(it[1]); }
+    const tidy = (l) => l.map((x) => x.trim().replace(/^["'#]+|["']+$/g, '')).filter(Boolean); return { body: md.slice(m[0].length), keep: [['Tags', tidy(got.tags)], ['Also called', tidy(got.aliases)]].filter((x) => x[1].length).map(([n, l]) => `${n}: ${l.join(', ')}`) };
+  }
+  // Splits a note into ordinary lines and fenced blocks: [{ line } or { lang, src, pre }]. A block can sit inside a callout.
+  function fenced(body) {
+    const l = body.split('\n'), out = []; for (let i = 0; i < l.length; i++) {
+      const m = FENCE.exec(l[i]); if (!m) { out.push({ line: l[i] }); continue; } const depth = (m[1].match(/>/g) || []).length, strip = (s) => { for (let d = 0; d < depth; d++) s = s.replace(/^\s*> ?/, ''); return s; }, src = []; let j = i + 1;
+      while (j < l.length && !new RegExp(`^\\s*${m[2][0]}{${m[2].length},}\\s*$`).test(strip(l[j]))) src.push(strip(l[j++])); out.push({ lang: m[3], src: src.join('\n'), pre: m[1], fence: m[2] }); i = j;
+    } return out;
+  }
+  // The same note, easier for Gemini to read, and how many of each block it has.
+  function astrolabe(md) {
+    const { body, keep } = front(String(md ?? '').replace(/\r\n?/g, '\n')), stats = { dsm: 0, cases: 0, tables: 0, callouts: 0 }, text = [...keep, ...(keep.length ? [''] : [])];
+    for (const x of fenced(body)) {
+      if (x.line !== undefined) { if (CALL.test(x.line.replace(/^(?:\s*>)+\s*/, '')) && /^\s*>/.test(x.line)) stats.callouts++; text.push(x.line); continue; }
+      const k = kindOf(x.lang); if (!k) { text.push(x.pre + x.fence + x.lang, ...x.src.split('\n').map((s) => x.pre + s), x.pre + x.fence); continue; }
+      if (k === 'dsm') stats.dsm++; if (k === 'case') stats.cases++; if (k === 'table') stats.tables++; const t = worded(block(k, x.src)); if (t) text.push(...t.split('\n').map((s) => x.pre + s));
+    } return { text: text.join('\n').replace(/\n{3,}/g, '\n\n').trim(), stats };
+  }
+  // A line of a note without links, code marks and tags. Bold, italic and highlights stay.
+  const words = (s) => s.replace(/%%[^%]*%%/g, '').replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, '[$1]').replace(/\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/g, '$1').replace(/!?\[([^\]]*)\]\((?:[^()]|\([^)]*\))*\)/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/~~([^~]+)~~/g, '$1').replace(/(^|\W)__([^_]+)__(?!\w)/g, '$1**$2**').replace(/(^|\W)_([^_\s][^_]*)_(?!\w)/g, '$1*$2*').replace(/<\/?[a-z][^>]*>/gi, '').replace(/\\([\\`*_{}[\]()#+.!|>~-])/g, '$1').replace(/\s\^[\w-]+$/, '');
+  // A note as pieces to draw: headings, paragraphs, lists, quotes, callouts, tables, and Astrolabe's blocks.
+  function note(md) { const { body, keep } = front(String(md ?? '').replace(/\r\n?/g, '\n')); return [...(keep.length ? [{ k: 'meta', t: keep.join('\n') }] : []), ...pieces(body)]; }
+  function pieces(body) {
+    const out = [], l = fenced(body); let p = null; const LI = /^(\s*)(?:[-*+•]|(\d{1,3})[.)])\s+(.*)$/;
+    for (let i = 0; i < l.length; i++) {
+      const x = l[i]; if (x.pre === undefined || x.pre.includes('>') || x.line !== undefined) {
+        const ln = x.line, quoted = (y) => y && (y.line !== undefined ? /^\s*>/.test(y.line) : y.pre.includes('>')); let m;
+        if (quoted(x)) { const inside = [], off = (s) => s.replace(/^\s*> ?/, ''); while (i < l.length && quoted(l[i])) { const y = l[i++]; if (y.line !== undefined) inside.push(off(y.line)); else { const pre = off(y.pre); inside.push(pre + y.fence + y.lang, ...y.src.split('\n').map((s) => pre + s), pre + y.fence); } } i--; p = null; const c = CALL.exec(inside[0].trim()); out.push(c ? { k: 'call', type: c[1].toLowerCase(), t: words(c[2]), kids: pieces(inside.slice(1).join('\n')) } : { k: 'quote', kids: pieces(inside.join('\n')) }); continue; }
+        if (!ln.trim()) { p = null; continue; }
+        if (m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(ln)) { p = null; out.push({ k: 'h', n: m[1].length, t: words(m[2]) }); continue; }
+        if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(ln)) { p = null; out.push({ k: 'hr' }); continue; }
+        if (ln.includes('|') && l[i + 1]?.line?.includes('|') && RULED.test(l[i + 1].line.trim())) { const rows = []; while (l[i]?.line?.includes('|')) rows.push(l[i++].line); i--; p = null; const g = grid(rows); out.push({ k: 'table', title: '', head: g.head.map(words), rows: g.rows.map((r) => r.map(words)) }); continue; }
+        if (m = LI.exec(ln)) { const it = { in: Math.min(4, Math.floor(m[1].replace(/\t/g, '    ').length / 2)), no: m[2] || '', t: words(m[3].replace(/^\[ \]\s/, '☐ ').replace(/^\[x\]\s/i, '☑ ')) }; if (p?.k === 'list') p.l.push(it); else out.push(p = { k: 'list', l: [it] }); continue; }
+        if (p?.k === 'list' && /^\s{2,}/.test(ln)) { p.l.at(-1).t += '\n' + words(ln.trim()); continue; }
+        if (p?.k === 'p') p.t += '\n' + words(ln.trim()); else out.push(p = { k: 'p', t: words(ln.trim()) }); continue;
+      }
+      p = null; const k = kindOf(x.lang); if (!k) { out.push({ k: 'code', t: x.src }); continue; } const b = block(k, x.src), w = (v) => typeof v === 'string' ? words(v) : Array.isArray(v) ? v.map(w) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, c]) => [a, w(c)])) : v;
+      const kept = b.text; out.push({ ...w(b), ...(kept ? { kids: pieces(kept) } : {}), ...(k === 'board' ? { kids: pieces(b.texts.join('\n\n')) } : {}) });
+    } return out;
+  }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { LEECH, leech, confused, topMix, sampleExam, docx, missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { astrolabe, note, flowLine, LEECH, leech, confused, topMix, sampleExam, docx, missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;
