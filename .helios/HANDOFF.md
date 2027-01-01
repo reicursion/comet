@@ -20,6 +20,16 @@
   - `exam.js` `pickNext`: in timed practice a picked choice moves on after 350 ms. Predicted exams and Situations stay put.
   - `vault.js`: `window.cometFolder` is a hook that only the iPhone and iPad app sets.
 
+- **Guesses, reasons, mix-ups, one plan** (after #26):
+  - Cards: `g` guesses that were right, `wy` `{ k, x, r }` reasons (didn't know, mixed up, misread). Papers: `idk`, `why` by question. `isBlank`, `whyOf`, `reasonsOf` in `exam.js`.
+  - `round.js`: `After`, `dunno`, `lucky`, `mixOf(scope)` and mode `mix` (`vs` items compare, then two-choice questions). Matching saves a pair with the next tap (`paid`).
+  - `logic.js` `C.planAll` makes every exam's plan together; `planOf(t)` is one exam's slice. New kinds: `free` (eve of another exam) and `wait`.
+  - `cometPrefs/main.plan.days` holds the next 14 days for Orbit: `{ d, free?, l: [{ t, e, k, n, c }] }`. Link: `#plan/all`.
+
+- **Real scores and Listen** (after #28):
+  - `cometTests/<id>.real` is `{ s, of, est, hard }` (`RealScore`, `hardTopics` in `exam.js`; `C.percent`, `C.offBy`).
+  - `listen.js`: the device's own voice (`speechSynthesis`), mode `listen`, route `#listen`. It saves study time but never a card's memory.
+
 ## Key Decisions Made
 - `cometDecks/<id>.src` is `[{ id, n, t, v }]`: `id` is the note's path without `.md`, `t` the file's date when its cards were made, `v` the vault's name (needed to open Obsidian on a phone). 60 at most.
 - A note is `Updated` when its file is newer than `t`. Making cards again refreshes `t`, also when everything was a repeat.

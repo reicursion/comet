@@ -237,19 +237,29 @@ const C = (() => {
   const likely = (list) => { const seen = new Set(); return list.filter((x) => typeof x?.topic === 'string' && x.chance > 0 && !x.question && norm(x.topic) && !seen.has(norm(x.topic)) && seen.add(norm(x.topic))).slice(0, 8).map((x) => ({ n: plain(x.topic).slice(0, 60), s: Math.max(1, Math.min(3, Math.round(x.chance))), w: plain(String(x.reason || '')).slice(0, 160) })).sort((a, b) => b.s - a.s); };
   const graded = (q, a) => a === undefined || a === '' ? false : q.o ? a === q.a : judge(a, q.a);
   // The last three tests, the newest counting most.
+  // A real score against the estimate from the practice tests before it. off is how many points the estimates miss by on average, above zero when the real scores are higher.
+  const percent = (x) => Math.round(x.s / x.of * 100), offBy = (reals) => { const l = reals.filter((x) => x.est !== undefined && x.est !== null); return l.length ? Math.round(l.reduce((n, x) => n + percent(x) - x.est, 0) / l.length) : null; };
   const estimate = (l) => { const x = l.slice(-3).map((p, i, all) => [p.ok / p.qs.length, i + 1 + (3 - all.length)]); return Math.round(x.reduce((n, [v, w]) => n + v * w, 0) / x.reduce((n, y) => n + y[1], 0) * 100); };
-  // Every new card first, in the order of the modules, at least a set a day. Then a few days of only review, with a predicted exam as the first of them. The day before is free.
+  // The plan for every exam at once, the nearest first: [{ id, topics, days, done }] gives a Map of id to one entry per day.
+  // For each, every new card comes first, in the order of the modules, at least a set a day. Then a few days of only review, with a predicted exam as the first of them.
+  // The day before any exam is free for all of them, unless that leaves one no day at all. New cards fill the lightest days, so two exams don't pile up on one.
   // It starts from what is true now, so a missed day only makes the others a little fuller. done is how many new ones were already studied today.
-  function plan(topics, days, done = 0) {
-    if (days < 2) return [{ k: 'rest' }]; const use = days - 1, again = use < 2 ? 0 : use < 4 ? 1 : use < 7 ? 2 : use < 12 ? 3 : 4, learn = use - again, wait = topics.filter((t) => t.left > 0).map((t) => ({ t, left: t.left })), all = wait.reduce((n, x) => n + x.left, 0), per = Math.max(ROUND, Math.ceil((all + done) / learn)), out = [];
-    for (let i = 0; i < use; i++) {
-      if (again > 1 && i === learn) { out.push({ k: 'mock' }); continue; }
-      let room = per - (i ? 0 : done); if (room <= 0 && !i) { out.push({ k: 'review', over: true }); continue; } const items = [];
-      while (room > 0 && wait.length) { const x = wait[0], n = Math.min(room, x.left); items.push({ n: x.t.n, m: x.t.m || x.t.n, scope: x.t.scope, w: x.t.w, count: n }); x.left -= n; room -= n; if (!x.left) wait.shift(); }
-      out.push(items.length ? { k: 'learn', items, n: items.reduce((a, x) => a + x.count, 0) } : { k: 'review', ...(!i && done && !all ? { over: true } : {}) });
+  function planAll(list, doneAll = list.reduce((n, x) => n + (x.done || 0), 0)) {
+    const exams = [...list].sort((a, b) => a.days - b.days), eve = new Map(exams.filter((x) => x.days > 0).map((x) => [x.days - 1, x.id]).reverse()), load = [doneAll], out = new Map();
+    for (const { id, topics, days, done = 0 } of exams) {
+      if (days < 2) { out.set(id, [{ k: 'rest' }]); continue; }
+      const own = Array.from({ length: days - 1 }, (_, i) => i), open = own.filter((i) => !eve.has(i)), use = open.length ? open : own, n = use.length, again = n < 2 ? 0 : n < 4 ? 1 : n < 7 ? 2 : n < 12 ? 3 : 4, learn = use.slice(0, n - again), wait = topics.filter((t) => t.left > 0).map((t) => ({ t, left: t.left })), all = wait.reduce((a, x) => a + x.left, 0);
+      let top = ROUND; while (learn.reduce((a, i) => a + Math.max(0, top - (load[i] || 0)), 0) < all) top++;
+      out.set(id, [...own.map((i) => {
+        if (!use.includes(i)) return { k: 'free', of: eve.get(i) }; if (again > 1 && i === use[learn.length]) return { k: 'mock' }; if (!learn.includes(i) || !wait.length) return { k: 'review', ...(!i && done && !all ? { over: true } : {}) };
+        let room = top - (load[i] || 0); const items = [];
+        while (room > 0 && wait.length) { const x = wait[0], k = Math.min(room, x.left); items.push({ n: x.t.n, m: x.t.m || x.t.n, scope: x.t.scope, w: x.t.w, count: k }); x.left -= k; room -= k; load[i] = (load[i] || 0) + k; if (!x.left) wait.shift(); }
+        return items.length ? { k: 'learn', items, n: items.reduce((a, x) => a + x.count, 0) } : !i && done ? { k: 'review', over: true } : { k: 'wait' };
+      }), { k: 'rest' }]);
     }
-    return [...out, { k: 'rest' }];
+    return out;
   }
+  const plan = (topics, days, done = 0) => planAll([{ id: '', topics, days, done }]).get('');
   // Suggested cards, cleaned, without repeats of each other or of what the module already has.
   function clean(list, have = []) {
     const seen = new Set(have.map((c) => norm(c.t) + '|' + (c.q ? norm(c.m) : ''))), cut = (s, n) => typeof s === 'string' ? s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, n) : '', out = []; let same = 0;
@@ -375,6 +385,6 @@ const C = (() => {
     } return out;
   }
   const level = (xp = 0) => ({ n: Math.floor(xp / EXP.level) + 1, in: xp % EXP.level, of: EXP.level });
-  return { astrolabe, note, flowLine, LEECH, leech, confused, topMix, sampleExam, docx, missed, questions, likely, graded, estimate, plan, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
+  return { astrolabe, note, flowLine, LEECH, leech, confused, topMix, sampleExam, docx, missed, questions, likely, graded, percent, offBy, estimate, plan, planAll, sorted, past, times, numbered, TOKEN, lines, plain, items, mark, gaps, comeback, DAY, EXP, ROUND, SOON, addDays, between, setZone, appDay, say, recall, review, pick, shuffle, ahead, curve, norm, judge, blank, typable, can, question, mergeSubjects, termSort, inTerm, terms, sittings, clean, chunks, slides, level };
 })();
 if (typeof module !== 'undefined') module.exports = C;
