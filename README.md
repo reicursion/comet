@@ -100,6 +100,7 @@ Every subject, module and exam shows its modes right on the page. Press one to s
 | **True or false** | Decide if a term and its meaning belong together |
 | **Matching** | Pair terms with their meanings |
 | **Mix-ups** | See two terms you confused side by side, say how they differ, then tell them apart. It fills up as you pick wrong answers, and a pair leaves once you get it right often enough |
+| **Listen** | Your device reads the question, waits while you think, then reads the answer. You set how long it waits and how fast it talks. It doesn't change when cards come back. Keep the screen on while it plays |
 | **Situations** | Answer up to ten new short cases, written by Gemini from your cards. Press <kbd>Submit</kbd> to see your score, the right answers and a why for each |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
@@ -167,6 +168,7 @@ Open a quiz or exam. The top always has today's part, and one button to start it
 - **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. Pick a choice and it goes on to the next question by itself. Press <kbd>Back</kbd> to change one. When the time is up, you can still finish.
 - **Likely topics** come with a reason, such as being in the old quiz. They're a guess, never certain.
 - **Refresher sheet** has the ones you get wrong most often, from your rounds, practice tests and Situations, with the answer and why. Press <kbd>Print or save as PDF</kbd>, or <kbd>Save for Obsidian</kbd> for a note where each answer stays folded until you open it. To leave Situations out, turn off <kbd>Count Situations misses in the refresher sheet</kbd> in <kbd>Settings</kbd>.
+- **Your real score:** from the day of the exam, type it under **How did it go?** You see how close Comet's estimate was, and estimates for that subject's other exams say how far off they usually are. Tick the topics that were hard, and they come first in your next <kbd>Quick drills</kbd>.
 - **Your score** shows after your first practice test, as an estimate. You can change the goal, and see how you did by topic.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/sheet-dark.webp"><img src="docs/readme/sheet-light.webp" width="620" alt="A practice question beside an answer sheet with shaded circles, with sample questions"></picture></p>

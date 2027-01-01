@@ -7,9 +7,9 @@ function fits(scope, mode, starred) {
   const all = within(scope, starred); if (mode === 'mixed' || mode === 'cards') return all; const by = {}; cards().forEach((c) => (by[c.sub] ||= []).push(c));
   const l = all.filter((c) => C.can(mode, c, by[c.sub] || [])); return l.length > (mode === 'match' ? 1 : 0) ? l : all;
 }
-// Five for a quick drill: from the topics you missed or guessed in practice tests first, then the ones closest to being forgotten.
+// Five for a quick drill: from the topics you missed or guessed in practice tests first, and the ones that were hard in a real exam, then the ones closest to being forgotten.
 function weakest(scope, all) {
-  const miss = {}, now = Date.now(); papersOf(scope.slice(2)).filter((p) => p.done).slice(-3).forEach((p) => p.qs.forEach((q, i) => { if (!C.graded(q, p.ans[i]) || p.guess?.[i]) miss[C.norm(q.p)] = (miss[C.norm(q.p)] || 0) + 1; }));
+  const miss = {}, now = Date.now(), t = test(scope.slice(2)); if (t) hardTopics(t.sub).forEach((n) => { miss[n] = 2; }); papersOf(scope.slice(2)).filter((p) => p.done).slice(-3).forEach((p) => p.qs.forEach((q, i) => { if (!C.graded(q, p.ans[i]) || p.guess?.[i]) miss[C.norm(q.p)] = (miss[C.norm(q.p)] || 0) + 1; }));
   const w = new Map(all.map((c) => [c, (c.r ? 1 - C.recall(c, now) : 0.12) + Math.min(5, miss[C.norm(topicName(c))] || 0) * 0.06 + Math.random() * 0.03 - (c.l && dayOf(c.l) === today() ? 1 : 0)])); return [...all].sort((a, b) => w.get(b) - w.get(a)).slice(0, 5);
 }
 // Cards you confuse with each other, the most often first: { a, b, n }. Each card remembers the wrong terms you picked for it.
