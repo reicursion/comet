@@ -230,6 +230,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 - Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
 - Notes go to Gemini only when you press <kbd>Make cards</kbd>, and cards only when you press <kbd>Make the path</kbd>, <kbd>Make my predicted exam</kbd> or <kbd>Situations</kbd>.
 - From your Obsidian folder, Comet reads the names and dates of your notes. It opens and sends only the ones you tick.
+- Comet has no secret key. It reaches Gemini through Firebase, and a check stops an update when a key is found in the code.
 - Never put notes, class files, keys or personal entries in this repository.
 
 > [!WARNING]
