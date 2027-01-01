@@ -234,7 +234,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/notes-dark.webp"><img src="docs/readme/notes-light.webp" width="620" alt="The Notes tab and an opened note, with sample notes"></picture></p>
 
 1. On a computer with Edge or Chrome, or in the [iPhone and iPad app](#iphone-and-ipad-app-), open <kbd>Notes</kbd> and press <kbd>Choose the folder</kbd>. Pick the main folder of your vault.
-2. Your notes are grouped by subject. Press a subject to see its notes, then press a note to read it.
+2. Your notes are grouped by subject. Press a subject to see its notes from A to Z (Ch2 before Ch10), then press a note to read it.
 3. Press <kbd>Make cards</kbd>. The note is already chosen, with a new module named after it. Or press <kbd>Use a module I have</kbd>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/lapnote-dark.webp"><img src="docs/readme/lapnote-light.webp" width="620" alt="A sample note on a laptop, drawn with the Aster theme and the Astrolabe plugin"></picture></p>
