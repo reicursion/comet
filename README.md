@@ -60,9 +60,12 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 - **Missed cards** come back a few cards later, until you get them right. Only your first answer counts for your memory.
 - **After each set**, a line shows when those cards will come back, and how the gaps grow.
 - **Got it wrong?** You see what the answer you picked really means, and a short why if the card has one.
+- **Guessed it?** When you're right by luck, press <kbd>I guessed</kbd> under the answer. The card comes back in the same set and is scheduled sooner, like one you didn't know. In **Matching**, the button is <kbd>I guessed that one</kbd>.
+- **Don't know it?** Press <kbd>I don't know</kbd> instead of guessing, in any mode. You see the answer right away. On flashcards, that's <kbd>Again</kbd>.
+- **Why you missed it:** under a wrong answer, you can tap <kbd>Didn't know it</kbd>, <kbd>Mixed it up</kbd> or <kbd>Misread it</kbd>. See [Memory](#memory-) for what it adds up to.
 - **Questions get harder as you learn.** A new card starts with choices to pick from. Once you know it, you type the answer.
 - **Stars:** star a card anywhere, even in the middle of a round, and study only those later.
-- **Keyboard:** <kbd>Space</kbd> flips, the numbers answer, <kbd>Enter</kbd> goes on and <kbd>S</kbd> stars.
+- **Keyboard:** <kbd>Space</kbd> flips, the numbers answer, <kbd>Enter</kbd> goes on, <kbd>S</kbd> stars, <kbd>G</kbd> marks a guess and <kbd>D</kbd> says you don't know.
 - **No internet?** Comet still opens, and what you answer syncs later. Making cards needs internet.
 - **Missed a few days?** Nothing piles up. The next set is still 10 cards, with the most useful ones first.
 
@@ -96,6 +99,7 @@ Every subject, module and exam shows its modes right on the page. Press one to s
 | **Identification** | Read the meaning and type the term |
 | **True or false** | Decide if a term and its meaning belong together |
 | **Matching** | Pair terms with their meanings |
+| **Mix-ups** | See two terms you confused side by side, say how they differ, then tell them apart. It fills up as you pick wrong answers, and a pair leaves once you get it right often enough |
 | **Situations** | Answer up to ten new short cases, written by Gemini from your cards. Press <kbd>Submit</kbd> to see your score, the right answers and a why for each |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/type-dark.webp"><img src="docs/readme/type-light.webp" width="620" alt="Fill in the blank and matching, with sample cards"></picture></p>
@@ -115,6 +119,7 @@ Every subject, module and exam shows its modes right on the page. Press one to s
 Comet estimates how well you remember each card and brings it back shortly before you'd forget it. A card you know well comes back after longer and longer gaps. One you miss comes back soon.
 
 - **The curve** shows how much you'd likely remember today, and how that changes with and without reviews.
+- **Why you miss things** counts your reasons and lucky guesses, from rounds and practice tests, and says what would help most. It's here and on each exam. The <kbd>Practice</kbd> button under it starts a round with the terms you confuse.
 - **For one subject**, open it. Its forgetting curve for the next 14 days is on the page, with <kbd>Review fading</kbd> for what you're closest to forgetting.
 - **For one module**, open it and press <kbd>Memory</kbd>. The line jumps back up at each review and then falls more slowly. The dashed line is how it would have gone without them.
 - **Fading first:** the modules you're closest to forgetting are at the top, and <kbd>Review the fading ones</kbd> starts a round with them.
@@ -156,6 +161,7 @@ A graph of about how many cards you'd do on each of the next 7 days, or in each 
 Open a quiz or exam. The top always has today's part, and one button to start it.
 
 - **Study plan** goes through every new card first, module by module. The days after that are only review, with a predicted exam when there's time for one. The day before is free, with nothing to study. If you miss a day, the rest is spread out again.
+- **Plan for all exams**, on top of <kbd>Exams</kbd> when you have two or more, puts every exam in one list. They share the days, so new cards don't pile up. The nearest exam comes first, and the day before any exam is free for all of them. **Today's plan** on Home has today's part, with a button for each.
 - **Predicted exam** is a practice test of 20, 40 or 60 questions in the style of a board exam: mostly short situations, and some that check the idea behind them. You can add identification. Gemini writes it from the cards the exam covers. Add old quizzes, slides or notes, and it follows their style.
 - **Quick drills** are 5 questions on your weakest topics.
 - **Timed practice** has the time you set. It uses your cards and earlier predicted exams, so it works without Gemini. Pick a choice and it goes on to the next question by itself. Press <kbd>Back</kbd> to change one. When the time is up, you can still finish.
@@ -168,7 +174,7 @@ Open a quiz or exam. The top always has today's part, and one button to start it
 **The answer sheet** is beside the question on a laptop or iPad. On a phone, press <kbd>Sheet</kbd>.
 
 1. Shade a circle with a pen, a finger or a click. Tap a number to jump to that question.
-2. Cross out wrong choices with the <kbd>×</kbd> button (or right-click), press <kbd>Flag</kbd> to mark a question to revisit, or press <kbd>Guess</kbd> so even lucky right guesses show up in your Refresher sheet and Quick drills.
+2. Cross out wrong choices with the <kbd>×</kbd> button (or right-click), press <kbd>Flag</kbd> to mark a question to revisit, press <kbd>Guess</kbd> so even lucky right guesses show up in your Refresher sheet and Quick drills, or press <kbd>I don't know</kbd> to leave it without guessing. Your score then also shows how much you really knew.
 3. On a laptop or iPad, write in the dotted space with your pen. Every question has its own notes.
 4. Press <kbd>Submit</kbd>. You see your score, the right answers in green and a why for each.
 5. <kbd>Make cards</kbd> turns the ones you missed into cards.
