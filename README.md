@@ -76,10 +76,13 @@ There are no hearts, streaks or leaderboards.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/laptop-dark.webp"><img src="docs/readme/laptop-light.webp" width="620" alt="A subject on a laptop, with its exams and modules beside the list of subjects, with sample cards"></picture></p>
 
-On a laptop, or an iPad held sideways, the new layout shows two things side by side:
+On a laptop, or an iPad held sideways, every page of the new layout fits in one window, in two columns. The page itself doesn't scroll. When a column has more than fits, only that column does.
 
-- **Subjects:** your subjects on the left, and the one you press on the right, with <kbd>Study what is ready</kbd>, its modes, forgetting curve, exams and modules.
+- **Home:** what to study, today's plan and your memory on the left. Exams, the modules you studied last and your subjects on the right.
+- **Subjects:** your subjects on the left, and the one you press on the right, with its modules beside <kbd>Study what is ready</kbd>, its modes, exams and forgetting curve.
+- **Exams:** your exams on the left, the day by day plan on the right. An open exam has its plan and modes beside your scores.
 - **A module:** its modes and cards on the left, its path and memory on the right.
+- **Notes:** your notes by subject on the left, the open note on the right.
 - **Add cards:** your notes on the left, and the new cards on the right as they're made.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -230,8 +233,20 @@ Facts that belong together stay on one card, and a list is one card with bullets
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/notes-dark.webp"><img src="docs/readme/notes-light.webp" width="620" alt="The Notes tab and an opened note, with sample notes"></picture></p>
 
 1. On a computer with Edge or Chrome, or in the [iPhone and iPad app](#iphone-and-ipad-app-), open <kbd>Notes</kbd> and press <kbd>Choose the folder</kbd>. Pick the main folder of your vault.
-2. Press a note to read it.
+2. Your notes are grouped by subject. Press a subject to see its notes, then press a note to read it.
 3. Press <kbd>Make cards</kbd>. The note is already chosen, with a new module named after it. Or press <kbd>Use a module I have</kbd>.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/lapnote-dark.webp"><img src="docs/readme/lapnote-light.webp" width="620" alt="A sample note on a laptop, drawn with the Aster theme and the Astrolabe plugin"></picture></p>
+
+**Notes look like they do in your Obsidian.** Comet reads the look from your own vault each time:
+
+- Your **theme**, its colors and fonts, your **CSS snippets**, and what you picked in the **Style Settings** plugin. It's light or dark with Comet.
+- **Plugins that draw blocks in a note**, such as Astrolabe, run here too, with their styles. Plugins that only add menus, panels or editing tools have nothing to draw. If one can't start here, a line under the note names it, and its blocks show as text.
+- Callouts, folded callouts, properties, check boxes, tags, pictures, formulas, footnotes, and notes shown inside a note. Press a link to open that note in Comet.
+- It's for reading. To edit, press <kbd>Open in Obsidian</kbd>. Mermaid diagrams show as text, and pictures from the web show as a link.
+- Without internet, in the iPhone and iPad app, or when you picked a folder inside your vault, you get Comet's own simpler look.
+
+**Finding a note:** if your folders say the semester, such as *3rd Year / 1st Semester*, a list on top shows one semester at a time. If they don't, it follows the same terms as <kbd>Subjects</kbd>. Folders that aren't a subject in Orbit keep their own name. Search looks through every semester.
 
 Each note shows where it stands:
 
@@ -244,7 +259,7 @@ Each note shows where it stands:
 - **Ultra summarize** asks Gemini for a short review sheet of the note. It's saved in a **Summary** folder beside the note, so it also shows up in Obsidian. If there is one already, Comet asks before replacing it.
 - **Open in Obsidian** opens the same note there, to edit it. Comet never changes your own notes.
 - **A module remembers its notes.** Press the name after <kbd>From Obsidian</kbd> on top of the module to read it.
-- **Astrolabe:** Comet understands its DSM cards, cases, tables, flowcharts and the text on boards, and shows them in the note. Gemini gets their words without the layout settings. Before you make cards, a line says what was found.
+- **Astrolabe:** Comet understands its DSM cards, cases, tables, flowcharts and the text on boards, and Gemini gets their words without the layout settings. Before you make cards, a line says what was found.
 - **In a browser on an iPhone or iPad,** the folder can't be opened. The tab shows the notes your modules came from, with <kbd>Open module</kbd> and <kbd>Open in Obsidian</kbd>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -289,7 +304,7 @@ The app can read only the folder you choose, and can save only the summaries you
 - Your cards are saved in your own account, not in this repository.
 - Only you can open them. **Save a copy** in <kbd>Settings</kbd> keeps your own backup, and you can bring it back there.
 - Notes go to Gemini only when you press <kbd>Make cards</kbd> or <kbd>Ultra summarize</kbd>, and cards only when you press <kbd>Make the path</kbd>, <kbd>Make my predicted exam</kbd> or <kbd>Situations</kbd>.
-- From your Obsidian folder, Comet reads the names and dates of your notes. It opens only the ones you press or tick. The one thing it saves there is a summary, when you ask for it.
+- From your Obsidian folder, Comet reads the names and dates of your notes. It opens only the ones you press or tick, and a picture or note that one of them shows. It also reads your theme, snippets and plugins, to draw a note in a closed-off page that has no internet and can't reach your login, cards or files. Nothing of it is uploaded, and keys in a plugin's settings are left out. The one thing it saves there is a summary, when you ask for it.
 - A module keeps the names of the notes its cards came from, in your account. The notes themselves stay in your folder.
 - Comet has no secret key. It reaches Gemini through Firebase, and a check stops an update when a key is found in the code.
 - Never put notes, class files, keys or personal entries in this repository.

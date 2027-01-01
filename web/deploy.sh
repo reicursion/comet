@@ -12,9 +12,14 @@ WANT="comet-$(find public -type f | LC_ALL=C sort | xargs sha256sum | sha256sum 
 sed -i "s/^const NAME = 'comet-[^']*'/const NAME = '$WANT'/" public/sw.js; grep -q "NAME = '$WANT'" public/sw.js
 node -e 'const fs=require("fs"),c=JSON.parse(fs.readFileSync("firebase.json","utf8"));fs.writeFileSync("firebase-site.json",JSON.stringify({hosting:{site:process.argv[1],...c.hosting}}))' "$SITE"
 $FB deploy --project "$P" --only hosting --config firebase-site.json --non-interactive
+# The page itself may not run code it is handed, and only the closed-off page that draws a note may.
+rules() {
+  curl -fsSI "$URL/?$RANDOM" | grep -i '^content-security-policy:' | grep "script-src 'self' https" | grep -vq unsafe-eval || { echo "The app's own rules are missing"; exit 1; }
+  curl -fsSI "$URL/note-view.html?$RANDOM" | grep -i '^content-security-policy:' | grep "sandbox allow-scripts" | grep -q "connect-src 'none'" || { echo "The rules of the page that draws notes are missing"; exit 1; }
+}
 # Is the new version really the one being served?
 for TRY in 1 2 3 4 5 6; do
   GOT="$(curl -fsS "$URL/sw.js?$RANDOM" | grep -o "comet-[0-9a-f]*" | head -1 || true)"
-  [ "$GOT" = "$WANT" ] && { echo "$URL is on $GOT"; exit 0; }; sleep "${PAUSE:-10}"
+  [ "$GOT" = "$WANT" ] && { echo "$URL is on $GOT"; rules; exit 0; }; sleep "${PAUSE:-10}"
 done
 echo "$URL serves $GOT, expected $WANT"; exit 1
