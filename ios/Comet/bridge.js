@@ -46,6 +46,11 @@
   window.cometFolder = (x) => new FolderHandle(x.id, '', x.name);
   window.print = () => { native('print').catch(() => {}); };
 
+  // While Comet reads cards out loud, the screen stays on, and the voice is heard with the phone on silent, like music.
+  const held = new Set(), awake = () => { native('awake', { on: held.size > 0 }).catch(() => {}); };
+  const wakeLock = { request: async () => { const lock = { type: 'screen', released: false, release: async () => { lock.released = true; if (held.delete(lock)) awake(); } }; held.add(lock); awake(); return lock; } };
+  Object.defineProperty(navigator, 'wakeLock', { value: wakeLock, configurable: true });
+
   Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }); // opens like the Home Screen app
   // Edge says so when you come back to it, and the Notes tab then looks for changes. An app doesn't.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.dispatchEvent(new Event('focus')); });

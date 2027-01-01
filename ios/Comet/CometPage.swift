@@ -1,3 +1,4 @@
+import AVFoundation
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
@@ -71,6 +72,9 @@ final class CometPage: NSObject, ObservableObject {
         case "print":
             printPage()
             return true
+        case "awake":
+            stayAwake(body["on"] as? Bool ?? false)
+            return true
         case "theme":
             let theme = body["theme"] as? String
             web.window?.overrideUserInterfaceStyle = theme == "dark" ? .dark : theme == "light" ? .light : .unspecified
@@ -99,6 +103,20 @@ final class CometPage: NSObject, ObservableObject {
     private func picked(_ url: URL?) {
         picking?.resume(returning: url)
         picking = nil
+    }
+
+    /// For Listen: the screen stays on, and the voice is heard with the phone on silent.
+    private func stayAwake(_ on: Bool) {
+        guard UIApplication.shared.isIdleTimerDisabled != on else { return }
+        UIApplication.shared.isIdleTimerDisabled = on
+        let sound = AVAudioSession.sharedInstance()
+        if on {
+            try? sound.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+            try? sound.setActive(true)
+        } else {
+            try? sound.setActive(false, options: .notifyOthersOnDeactivation) // music comes back to its own volume
+            try? sound.setCategory(.ambient)
+        }
     }
 
     /// The page's own print() does nothing inside an app.
@@ -147,6 +165,9 @@ extension CometPage: WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { trouble = nil }
+
+    // A page that closes or reloads can't say that it stopped listening.
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { stayAwake(false) }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let code = (error as NSError).code

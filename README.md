@@ -254,6 +254,7 @@ Each note shows where it stands:
 A small app that shows the same Comet, so updates arrive in it by themselves. It adds what a browser on these devices can't do:
 
 - **Your Obsidian folder:** the <kbd>Notes</kbd> tab, <kbd>Choose from Obsidian</kbd> and <kbd>Ultra summarize</kbd> work like on a computer. Press <kbd>Choose the folder</kbd> once and pick your vault, in **On My iPhone**, **On My iPad** or **iCloud Drive**.
+- **Listen:** the screen stays on while cards are read, and you hear them with the phone on silent.
 - **Printing:** <kbd>Print or save as PDF</kbd> opens the iOS print screen.
 - **Links:** `hello-comet://m/` and `hello-comet://go/`, with a module's id behind them, open that module or start a round.
 

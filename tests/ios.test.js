@@ -7,7 +7,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   // What Notes.swift answers, with the same words for what went wrong.
   let calls = [], choose = true; const native = (m) => {
     calls.push(m); const at = m.path && path.join(top, m.path), st = (f) => { const x = fs.statSync(f); return { dir: x.isDirectory(), t: Math.round(x.mtimeMs), s: x.size }; };
-    if (m.do === 'pick') return choose ? { id: 'F1', name: 'My vault' } : null; if (['print', 'theme'].includes(m.do)) return true; if (m.id !== 'F1') throw Error('Folder'); if (at && m.do !== 'save' && !fs.existsSync(at)) throw Error('Missing');
+    if (m.do === 'pick') return choose ? { id: 'F1', name: 'My vault' } : null; if (['print', 'theme', 'awake'].includes(m.do)) return true; if (m.id !== 'F1') throw Error('Folder'); if (at && m.do !== 'save' && !fs.existsSync(at)) throw Error('Missing');
     if (m.do === 'look') return st(at); if (m.do === 'read') return fs.readFileSync(at, 'utf8'); if (m.do === 'save') { assert.match(m.path, /(^|\/)Summary\/[^/]+ - Summary\.md$/); fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, m.text); return true; }
     return fs.readdirSync(top, { recursive: true }).filter((f) => !/^\.obsidian./.test(f)).flatMap((f) => { const x = st(path.join(top, f)); return x.dir ? [{ p: f, dir: true }] : /\.md$/.test(f) ? [{ p: f, t: x.t, s: x.s }] : []; });
   };
@@ -30,6 +30,11 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
     await step('app: a deleted note says so', async () => { fs.rmSync(path.join(top, 'Inbox.md')); await p.evaluate(() => go('notes/Inbox')); await p.getByText('This note moved or was deleted').first().waitFor(); });
     await step('app: a folder that is gone can be chosen again', async () => { await p.evaluate(async () => { V.dir = V.list = null; await vaultBox('readwrite', (s) => s.put({ id: 'gone', path: '', name: 'Old' }, 'dir')); go('home'); go('notes'); }); await btn(/Choose the folder|Open my notes/).first().click(); await p.getByText("couldn't be opened").waitFor(); await btn(/Choose the folder|Open my notes/).first().click(); await row('Memory').first().waitFor(); });
     await step('app: printing goes to iOS', async () => { await p.evaluate(() => print()); await p.waitForTimeout(100); assert.equal(kinds('print').length, 1); });
+    await step('app: Listen keeps the screen on, and lets go of it', async () => {
+      await p.evaluate(() => { Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: true, cancel() {}, speak() {} } }); Store.put('subjects', 's', { n: 'Stats', t: 1 }); Store.put('cometDecks', 'd', { sub: 's', n: '1. Means', o: 1, cards: { a: { t: 'Mean', m: 'The average' }, b: { t: 'Mode', m: 'The most common' } } }); startListen('m:d'); });
+      const on = () => kinds('awake').at(-1)?.on, until = async (v) => { for (let i = 0; i < 40 && on() !== v; i++) await p.waitForTimeout(50); assert.equal(on(), v); };
+      await until(true); await btn('Next').click(); await p.waitForTimeout(200); assert.equal(on(), true); await btn('Pause').click(); await until(false); await btn('Play').click(); await until(true); await p.evaluate(() => go('home')); await until(false);
+    });
     assert.deepEqual(bad, []);
   } catch (e) { if (e) { console.log(e); process.exitCode = 1; } }
   await b.close(); s.close(); fs.rmSync(top, { recursive: true }); process.exit();
