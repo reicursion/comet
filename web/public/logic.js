@@ -305,7 +305,7 @@ const C = (() => {
   const KIND = /^(?:astrolabe|aster)-(dsm|case|table|flow|board)$/i, FENCE = /^((?:\s*>)*\s*)(`{3,}|~{3,})\s*([\w-]*)/, CALL = /^\[!([\w-]+)(?:\|[^\]]*)?\][+-]?\s*(.*)$/, RULED = /^\|?[\s:|-]*-[\s:|-]*\|?$/;
   const kindOf = (lang) => /^dsm$/i.test(lang) ? 'dsm' : KIND.exec(lang)?.[1].toLowerCase() || '';
   // One table row. A | inside code, math or a [[link|name]] belongs to the cell.
-  const cells = (ln) => ln.trim().replace(/^\|/, '').replace(/([^\\]|^)\|$/, '$1').match(/(?:\\\||`[^`]*`|\$[^$]*\$|\[\[[^\]]*\]\]|[^|])+|(?<=\|)(?=\|)/g)?.map((x) => x.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n').trim()) || [];
+  const cells = (ln) => { const row = ln.trim().replace(/^\|/, '').replace(/([^\\]|^)\|$/, '$1'), out = ['']; if (!row) return []; for (const [x] of row.matchAll(/\\\||`[^`]*`|\$[^$]*\$|\[\[[^\]]*\]\]|[^]/g)) { if (x === '|') out.push(''); else out[out.length - 1] += x; } return out.map((x) => x.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, '\n').trim()); };
   function grid(lines) {
     if (!lines.length) return { head: [], rows: [] }; const head = cells(lines[0]), ruled = lines.length > 1 && RULED.test(lines[1]);
     return { head, rows: lines.slice(ruled ? 2 : 1).map((l) => { const r = cells(l); return head.map((_, i) => r[i] || ''); }).filter((r) => r.some(Boolean)) };
@@ -327,7 +327,7 @@ const C = (() => {
       const at = rest.findIndex((x) => x.trim() === '---' || x.trim()[0] === '|'); if (kind === 'case') b.text = rest.slice(0, at < 0 ? rest.length : at).join('\n').trim().replace(/^Click here to write the case scenario or summary\.$/, '');
       Object.assign(b, grid(rest.filter((x) => x.trim()[0] === '|').map((x) => x.trim())));
     } else if (kind === 'flow') {
-      const by = new Map(), cut = (s) => s.split(/(?<!\\)\|/).map((x) => x.replace(/\\\|/g, '|').replace(/<br\s*\/?>/gi, ' ').trim()); b.links = [];
+      const by = new Map(), cut = (s) => s.replace(/\\\|/g, '\0').split('|').map((x) => x.replace(/\0/g, '|').replace(/<br\s*\/?>/gi, ' ').trim()); b.links = [];
       for (const ln of rest) { const m = /^\s*(\w+)\s*->\s*(\w+)\s*(?:\|(.*))?$/.exec(ln); if (m) { const [by = '', how = ''] = cut(m[3] || ''); b.links.push({ a: m[1], b: m[2], by, both: /\bboth\b/.test(how) }); } else { const p = cut(ln); if (p.length > 2 && /^\w+$/.test(p[0])) by.set(p[0], p[2]); } }
       b.links = b.links.filter((x) => by.has(x.a) && by.has(x.b)); const used = new Set(b.links.flatMap((x) => [x.a, x.b])); b.links = b.links.map((x) => ({ ...x, a: by.get(x.a), b: by.get(x.b) })); b.alone = [...by].filter(([id]) => !used.has(id)).map((x) => x[1]).filter(Boolean);
     } else b.texts = rest.flatMap((ln) => { try { const o = JSON.parse(ln); return o.t === 't' && typeof o.s === 'string' && o.s.trim() ? [o.s.trim()] : []; } catch { return []; } });

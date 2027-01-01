@@ -1,0 +1,12 @@
+/* Only for a phone as small as the first iPhone SE. index.html says which screens load this. */
+@media(max-width:350px){
+.page{padding:4px 14px calc(16px + env(safe-area-inset-bottom));gap:12px}.top{margin:0 -8px}.top h1{font-size:18px}h2{font-size:16px}
+.tabs{padding:2px 4px 3px}.tabs button{min-height:46px;gap:0;font-size:11px}.tabs span{height:26px;width:46px}.tabs .lbl{width:auto;height:auto}
+.hero{padding:12px 14px;gap:10px}.hero h2{font-size:21px}.box{padding:12px 14px!important;gap:8px!important}.hometop{padding-bottom:10px!important}.cols{gap:14px}.col{gap:14px}
+.modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mode{font-size:12.5px;padding:6px 8px;min-height:46px;gap:6px}.mode small{font-size:11px;line-height:1.25}
+.modeopts{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}.modeopts .pick{gap:4px}.modeopts .pick button{font-size:12px;min-height:42px;padding:0 2px}
+.dock{margin:auto -14px calc(-16px - env(safe-area-inset-bottom));padding:6px 14px calc(8px + env(safe-area-inset-bottom))}
+.match{grid-template-columns:1fr 1.25fr;gap:6px}.match button{font-size:12.5px;padding:8px;min-height:58px}
+.round{gap:10px}.q{font-size:18px;padding:2px 0}.opts button{min-height:48px;padding:8px 12px}.opts{gap:6px}.flash{padding:16px;min-height:200px}
+.fields,.stack{gap:10px}
+}
