@@ -1,0 +1,43 @@
+# Builds the iPhone and iPad app on a GitHub Mac, without signing it, and opens it on a practice iPhone and iPad. Runs when the app's own code changes.
+name: Test the iPhone and iPad app
+on:
+  pull_request:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/test-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: test-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check how notes are read
+        run: swiftc -swift-version 5 ios/Comet/Notes.swift ios/Tests/main.swift -o /tmp/notes && /tmp/notes
+      - name: Build it
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/Comet.xcodeproj -scheme Comet -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/build CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=TEST build | grep -E 'error:|warning:|BUILD' || true
+          test -d /tmp/build/Build/Products/Release-iphonesimulator/Comet.app
+      - name: Open it on a practice iPhone and iPad
+        run: |
+          mkdir /tmp/shots
+          for KIND in iPhone iPad; do
+            ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print([d["udid"] for l in json.load(sys.stdin)["devices"].values() for d in l if d["name"].startswith(sys.argv[1])][-1])' "$KIND")"
+            xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" > /dev/null
+            xcrun simctl install "$ID" /tmp/build/Build/Products/Release-iphonesimulator/Comet.app
+            xcrun simctl launch "$ID" app.hello-comet.TEST
+            sleep 25
+            xcrun simctl io "$ID" screenshot "/tmp/shots/$KIND.png"
+            xcrun simctl spawn "$ID" launchctl list | grep -q hello-comet || { echo "Comet closed by itself on the $KIND"; exit 1; }
+            xcrun simctl shutdown "$ID"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: /tmp/shots
+          retention-days: 3
