@@ -12,7 +12,7 @@ async function readVault(dir) {
 }
 // The folder itself. Browsers ask again now and then, which needs a tap, so without ask it only uses what is already allowed.
 async function vaultDir(ask, other) {
-  let dir = other ? null : V.dir || await vaultBox('readonly', (s) => s.get('dir')).catch(() => null);
+  let dir = other ? null : V.dir || await vaultBox('readonly', (s) => s.get('dir')).then((d) => (d && window.cometFolder ? window.cometFolder(d) : d)).catch(() => null);
   if (dir && await dir.queryPermission({ mode: 'read' }) !== 'granted') { V.had = true; if (!ask) return null; if (await dir.requestPermission({ mode: 'read' }) !== 'granted') { toast("Comet wasn't allowed to read the folder"); return null; } }
   if (!dir && ask) { dir = await showDirectoryPicker({ id: 'obsidian', mode: 'read' }); await vaultBox('readwrite', (s) => s.put(dir, 'dir')).catch(() => {}); }
   if (dir) V.dir = dir; return dir || null;

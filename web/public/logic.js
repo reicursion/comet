@@ -238,17 +238,17 @@ const C = (() => {
   const graded = (q, a) => a === undefined || a === '' ? false : q.o ? a === q.a : judge(a, q.a);
   // The last three tests, the newest counting most.
   const estimate = (l) => { const x = l.slice(-3).map((p, i, all) => [p.ok / p.qs.length, i + 1 + (3 - all.length)]); return Math.round(x.reduce((n, [v, w]) => n + v * w, 0) / x.reduce((n, y) => n + y[1], 0) * 100); };
-  // Spreads the cards never studied over the days left, the likeliest topics first. The day before is light, and with four days or more there is a predicted exam before it.
+  // Every new card first, in the order of the modules, at least a set a day. Then a few days of only review, with a predicted exam as the first of them. The day before is free.
   // It starts from what is true now, so a missed day only makes the others a little fuller. done is how many new ones were already studied today.
   function plan(topics, days, done = 0) {
-    if (days < 1) return [{ k: 'rest' }]; const learn = days === 1 ? 1 : days < 4 ? days - 1 : days - 2, wait = topics.filter((t) => t.left > 0).map((t) => ({ t, left: t.left })), all = wait.reduce((n, x) => n + x.left, 0), per = Math.max(5, Math.ceil((all + done) / learn)), out = [];
-    for (let i = 0; i < days; i++) {
-      if (i === days - 1 && days > 1) { out.push({ k: 'rest' }); continue; } if (days >= 4 && i === days - 2) { out.push({ k: 'mock' }); continue; }
+    if (days < 2) return [{ k: 'rest' }]; const use = days - 1, again = use < 2 ? 0 : use < 4 ? 1 : use < 7 ? 2 : use < 12 ? 3 : 4, learn = use - again, wait = topics.filter((t) => t.left > 0).map((t) => ({ t, left: t.left })), all = wait.reduce((n, x) => n + x.left, 0), per = Math.max(ROUND, Math.ceil((all + done) / learn)), out = [];
+    for (let i = 0; i < use; i++) {
+      if (again > 1 && i === learn) { out.push({ k: 'mock' }); continue; }
       let room = per - (i ? 0 : done); if (room <= 0 && !i) { out.push({ k: 'review', over: true }); continue; } const items = [];
-      while (room > 0 && wait.length) { const x = wait[0], n = Math.min(room, x.left); items.push({ n: x.t.n, scope: x.t.scope, w: x.t.w, count: n }); x.left -= n; room -= n; if (!x.left) wait.shift(); }
+      while (room > 0 && wait.length) { const x = wait[0], n = Math.min(room, x.left); items.push({ n: x.t.n, m: x.t.m || x.t.n, scope: x.t.scope, w: x.t.w, count: n }); x.left -= n; room -= n; if (!x.left) wait.shift(); }
       out.push(items.length ? { k: 'learn', items, n: items.reduce((a, x) => a + x.count, 0) } : { k: 'review', ...(!i && done && !all ? { over: true } : {}) });
     }
-    return out;
+    return [...out, { k: 'rest' }];
   }
   // Suggested cards, cleaned, without repeats of each other or of what the module already has.
   function clean(list, have = []) {
