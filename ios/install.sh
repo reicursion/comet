@@ -61,21 +61,26 @@ JS
 
   # Older Xcodes can't install on newer iPhones by themselves. This tool, kept next to this folder, can.
   TOOL="$(cd .. && pwd)/tools/venv/bin/pymobiledevice3"
-  BAD=0
+  BAD=0; PUT=0
   while IFS=$'\t' read -r ID UDID NAME; do
     say "Putting Comet on $NAME..."
     if ! field "$TMP/app.plist" ProvisionedDevices | grep -qF "$UDID"; then
       BAD=1; echo "$NAME isn't on your Apple team's list yet. Open Comet.xcodeproj in Xcode, choose $NAME at the top of the window, open Signing & Capabilities and wait a minute. Then run this again."; continue
     fi
-    if xcrun devicectl device install app --device "$ID" --timeout 120 "$APP" </dev/null >>"$LOG" 2>&1; then echo "Done."; continue; fi
+    if xcrun devicectl device install app --device "$ID" --timeout 120 "$APP" </dev/null >>"$LOG" 2>&1; then PUT=1; echo "Done."; continue; fi
     if [ ! -x "$TOOL" ]; then BAD=1; tail -6 "$LOG"; continue; fi
     echo "Xcode couldn't do it, so trying the other way..."
     if [ ! -f "$TMP/Comet.ipa" ]; then
       mkdir -p "$TMP/Payload" && ditto "$APP" "$TMP/Payload/Comet.app" && (cd "$TMP" && zip -qry Comet.ipa Payload) || stop "Couldn't pack the app. Send Claude this line."
     fi
-    if "$TOOL" apps install --developer --udid "$UDID" "$TMP/Comet.ipa" </dev/null >>"$LOG" 2>&1; then echo "Done."; else BAD=1; tail -6 "$LOG"; fi
+    if "$TOOL" apps install --developer --udid "$UDID" "$TMP/Comet.ipa" </dev/null >"$TMP/tool" 2>&1; then PUT=1; echo "Done."
+    # Xcode also lists devices that it only remembers.
+    elif grep -qi 'device not found' "$TMP/tool"; then echo "$NAME isn't plugged in, so it was skipped."
+    else BAD=1; tail -6 "$TMP/tool"; fi
+    cat "$TMP/tool" >> "$LOG"
   done <<< "$IDS"
   [ "$BAD" = 0 ] || stop "Not every device got Comet. If it mentions Developer Mode, turn it on under Settings > Privacy & Security on the device. Otherwise send Claude the lines above."
+  [ "$PUT" = 1 ] || stop "No iPhone or iPad was plugged in. Plug it in, unlock it, then run this again."
   say "Comet is on your device. It works until $(date -r "$(ends "$TMP/app.plist")" '+%A %-d %B %Y, %H:%M'). Run this again before then to renew it."
 }
 main "$@"
