@@ -12,7 +12,7 @@ concurrency:
 jobs:
   test:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - name: Check how notes are read
@@ -27,10 +27,10 @@ jobs:
           mkdir /tmp/shots
           for KIND in iPhone iPad; do
             ID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print([d["udid"] for l in json.load(sys.stdin)["devices"].values() for d in l if d["name"].startswith(sys.argv[1])][-1])' "$KIND")"
-            xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" > /dev/null
+            date; xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" | tail -1; date
             xcrun simctl install "$ID" /tmp/build/Build/Products/Release-iphonesimulator/Comet.app
             xcrun simctl launch "$ID" app.hello-comet.TEST
-            sleep 25
+            sleep 40
             xcrun simctl io "$ID" screenshot "/tmp/shots/$KIND.png"
             xcrun simctl spawn "$ID" launchctl list | grep -q hello-comet || { echo "Comet closed by itself on the $KIND"; exit 1; }
             xcrun simctl shutdown "$ID"
