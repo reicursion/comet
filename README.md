@@ -25,6 +25,7 @@ Comet is a flashcard app for daily studying. It turns your own class notes into 
 - [Modules, quizzes and exams](#modules-quizzes-and-exams-)
 - [Add cards](#add-cards-)
 - [Obsidian notes](#obsidian-notes-)
+- [iPhone and iPad app](#iphone-and-ipad-app-)
 - [Sounds and EXP](#sounds-and-exp-)
 
 </details>
@@ -206,7 +207,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 | **Word** | Pick the file (.docx) |
 | **Anything else** | Type the card yourself |
 
-**Choose from Obsidian** works on a computer, in Edge or Chrome. You pick your Obsidian folder once, and the browser may ask again now and then. To see all your notes, use the <kbd>Notes</kbd> tab below.
+**Choose from Obsidian** works on a computer, in Edge or Chrome, and in the [iPhone and iPad app](#iphone-and-ipad-app-). You pick your Obsidian folder once, though a browser may ask again now and then. To see all your notes, use the <kbd>Notes</kbd> tab below.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cards-dark.webp"><img src="docs/readme/cards-light.webp" width="620" alt="Cards with highlights and bullets, and a select all question, with sample cards"></picture></p>
 
@@ -228,7 +229,7 @@ Facts that belong together stay on one card, and a list is one card with bullets
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/notes-dark.webp"><img src="docs/readme/notes-light.webp" width="620" alt="The Notes tab and an opened note, with sample notes"></picture></p>
 
-1. On a computer with Edge or Chrome, open <kbd>Notes</kbd> and press <kbd>Choose the folder</kbd>. Pick the main folder of your vault.
+1. On a computer with Edge or Chrome, or in the [iPhone and iPad app](#iphone-and-ipad-app-), open <kbd>Notes</kbd> and press <kbd>Choose the folder</kbd>. Pick the main folder of your vault.
 2. Press a note to read it.
 3. Press <kbd>Make cards</kbd>. The note is already chosen, with a new module named after it. Or press <kbd>Use a module I have</kbd>.
 
@@ -244,7 +245,22 @@ Each note shows where it stands:
 - **Open in Obsidian** opens the same note there, to edit it. Comet never changes your own notes.
 - **A module remembers its notes.** Press the name after <kbd>From Obsidian</kbd> on top of the module to read it.
 - **Astrolabe:** Comet understands its DSM cards, cases, tables, flowcharts and the text on boards, and shows them in the note. Gemini gets their words without the layout settings. Before you make cards, a line says what was found.
-- **On an iPhone or iPad,** browsers can't open the folder. The tab shows the notes your modules came from, with <kbd>Open module</kbd> and <kbd>Open in Obsidian</kbd>.
+- **In a browser on an iPhone or iPad,** the folder can't be opened. The tab shows the notes your modules came from, with <kbd>Open module</kbd> and <kbd>Open in Obsidian</kbd>.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
+
+## iPhone and iPad app <img src="docs/readme/icon-phone.svg" width="26" alt="">
+
+A small app that shows the same Comet, so updates arrive in it by themselves. It adds what a browser on these devices can't do:
+
+- **Your Obsidian folder:** the <kbd>Notes</kbd> tab, <kbd>Choose from Obsidian</kbd> and <kbd>Ultra summarize</kbd> work like on a computer. Press <kbd>Choose the folder</kbd> once and pick your vault, in **On My iPhone**, **On My iPad** or **iCloud Drive**.
+- **Listen:** the screen stays on while cards are read, and you hear them with the phone on silent.
+- **Printing:** <kbd>Print or save as PDF</kbd> opens the iOS print screen.
+- **Links:** `hello-comet://m/` and `hello-comet://go/`, with a module's id behind them, open that module or start a round.
+
+The app can read only the folder you choose, and can save only the summaries you ask for.
+
+**To put it on a device,** you need a Mac with Xcode, signed in with an Apple Account. A free one is enough. Plug in the iPhone or iPad, unlock it, and run `ios/install.sh`. With a free account the app opens for 7 days, and running the same file again renews it. Your cards stay in your account.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -293,6 +309,7 @@ Nothing is planned right now. New ideas are collected first, then built together
 | --- | --- |
 | `web/public/` | The app itself |
 | `web/` | The setup and update scripts |
+| `ios/` | The iPhone and iPad app, and the script that installs it |
 | `tests/` | The checks. `tests/run.sh` runs all of them on a practice database |
 | `docs/readme/` | The pictures on this page. `tests/run.sh pictures` retakes the screens |
 | `docs/screens/` | The source of the first sample screens |

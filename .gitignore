@@ -8,3 +8,5 @@ gha-creds-*.json
 node_modules
 web/firebase-site.json
 .firebase
+ios/build
+xcuserdata
